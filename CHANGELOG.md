@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.7.3] - 2026-11-29
+
+### Fixes
+
+- **difftest:** Stop comparing commands after Emacs raised an error ([#423](https://github.com/xheisenbugx/org.nvim/pull/423)) ([#424](https://github.com/xheisenbugx/org.nvim/pull/424))
+
 ## [v3.7.2] - 2026-11-26
 
 ### Fixes
@@ -787,6 +793,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.7.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.2...v3.7.3
 [v3.7.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.1...v3.7.2
 [v3.7.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.0...v3.7.1
 [v3.7.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.6.1...v3.7.0
