@@ -44,7 +44,7 @@ local M = {}
 
 --- Version of the API (`MAJOR.MINOR.PATCH`). A new MINOR adds functions,
 --- fields or events; a new MAJOR may break code written for an older one.
-M.version = "1.6.0"
+M.version = "1.7.0"
 
 --- Plugin release version of org.nvim (e.g. `"3.6.1"`), distinct from
 --- `api.version`. Since API 1.6.

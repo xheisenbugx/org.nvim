@@ -1233,6 +1233,13 @@ function Headline:set_property(name, value, opts)
   return res and self, err
 end
 
+function Headline:reset_checkboxes(opts)
+  local res, err = M.edit(self, opts, function(t)
+    return require("org.lists").reset_checkbox_state_subtree(t) and true
+  end)
+  return res and self, err
+end
+
 local function plan(self, kind, value, opts)
   opts = opts or {}
   local d

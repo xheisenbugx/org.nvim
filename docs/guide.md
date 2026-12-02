@@ -906,7 +906,7 @@ its options may still change):
 
 | ✅ Stable | 🧪 Experimental |
 | --- | --- |
-| `ql`, `super_agenda`, `present`, `roam`, `quickadd`, `ics`, `kanban`, `sidebar`, `merge`, `transclusion`, `heatmap`, `review`, `pomodoro`, `drill`, `cli`, `diagrams`, `code`, `literate`, `lsp`, `timeline`, `hugo`, `journal`, `src_lsp` | `caldav` |
+| `ql`, `super_agenda`, `present`, `roam`, `quickadd`, `ics`, `kanban`, `sidebar`, `merge`, `transclusion`, `heatmap`, `review`, `pomodoro`, `drill`, `cli`, `diagrams`, `code`, `literate`, `lsp`, `timeline`, `hugo`, `journal`, `src_lsp` | `caldav`, `checklist` |
 
 An experimental extension is promoted once it meets measurable criteria
 (specs, coverage, docs, releases without a breaking change, no open bugs),
@@ -1205,6 +1205,11 @@ each one stands.
   entries that the agenda can show (`:h org-extensions-journal`).
 
   ![Journal: a new entry carrying over yesterday's TODOs, moving between days and picking a day in the calendar](https://raw.githubusercontent.com/xheisenbugx/org.nvim/media/journal.gif)
+
+- 🧪 **`checklist`** ([org-checklist](https://git.sr.ht/~bzg/org-contrib/tree/master/item/lisp/org-checklist.el)):
+  an entry with a `RESET_CHECK_BOXES` property gets its checkboxes
+  unchecked when it is marked done, so a repeating task's checklist starts
+  over each time (`:h org-extensions-checklist`).
 
 ---
 

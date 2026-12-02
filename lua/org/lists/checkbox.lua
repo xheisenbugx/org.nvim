@@ -98,13 +98,14 @@ end
 --- org-reset-checkbox-state-subtree: uncheck every checkbox of the
 --- subtree at the cursor (`[X]` and `[-]` become `[ ]`), show the
 --- subtree and update its statistics cookies.
-function M.reset_checkbox_state_subtree()
-  local bufnr = vim.api.nvim_get_current_buf()
+function M.reset_checkbox_state_subtree(target)
+  target = type(target) == "table" and target or nil
+  local bufnr = target and target.bufnr or vim.api.nvim_get_current_buf()
   local file = files.get_buffer(bufnr)
-  local hl = file:headline_at(cursor_lnum())
+  local hl = file:headline_at(target and target.lnum or cursor_lnum())
   if not hl then
     utils.error("Not inside a tree")
-    return
+    return nil
   end
   local s, e = hl.line, hl.end_line
   local verbatim = verbatim_lines(file.lines, s, e)
@@ -142,6 +143,7 @@ function M.reset_checkbox_state_subtree()
       end
     end
   end
+  return true
 end
 
 --- C-c C-c on an item (org-ctrl-c-ctrl-c): toggle its checkbox and
