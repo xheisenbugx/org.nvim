@@ -129,6 +129,7 @@ CONTENTS                                                        *org-contents*
         Transclusion ........................... |org-extensions-transclusion|
         Kanban, timeline, heatmap, sidebar ...... |org-extensions-views|
         Journal ................................. |org-extensions-journal|
+        Checklists ............................ |org-extensions-checklist|
   35. Migrating from nvim-orgmode ............... |org-migrate|
         Swapping the plugin ..................... |org-migrate-install|
         Converting a setup ...................... |org-migrate-config|
@@ -8849,6 +8850,8 @@ API 1.5 added `api.option()` for reading resolved configuration options.
 API 1.6 added `api.release`, `api.lhs_list()`, `api.priority_value()`, and
 `api.format_time()`.
 
+API 1.7 added `h:reset_checkboxes()`.
+
 Files ~
                                                            *org-api-files*
 api.agenda_files()          Absolute paths of the agenda files.
@@ -9048,6 +9051,10 @@ longer points to an entry.
                                   An error (also for nil) when
                                   `priority_enable_commands` is false
     h:set_property(name, value)   org-entry-put; nil deletes the property
+    h:reset_checkboxes()          uncheck every checkbox of the subtree
+                                  and update its statistics cookies
+                                  (org-reset-checkbox-state-subtree).
+                                  Since API 1.7
     h:get_property(name, [inherit])  special properties too (`ALLTAGS`)
     h:schedule(date, [opts])      C-c C-s, nil removes the date; also
                                   h:set_scheduled(date). The old repeater
@@ -10162,7 +10169,7 @@ Stable:       `ql`, `super_agenda`, `present`, `roam`, `quickadd`, `ics`,
               `kanban`, `sidebar`, `merge`, `transclusion`, `heatmap`,
               `review`, `pomodoro`, `drill`, `cli`, `diagrams`, `code`,
               `literate`, `lsp`, `timeline`, `hugo`, `journal`, `src_lsp`
-Experimental: `caldav`
+Experimental: `caldav`, `checklist`
 
 Bug reports about experimental extensions are just as welcome.
 
@@ -14274,6 +14281,37 @@ Differences from org-journal: files open in the current window
 one is added, the search results are a picker instead of a buffer, and
 encryption is left to |org-crypt| (tag entries `:crypt:`). `:CREATED:`
 values are always `%Y%m%d` (any `YYYY-MM-DD` value is read too).
+
+Checklists (org-checklist)                           *org-extensions-checklist*
+
+Stability: experimental (|org-extensions-stability|)
+
+`checklist` unchecks the boxes of an entry when it is marked done, like
+the org-checklist module of Emacs org-contrib, for repeating tasks whose
+checklist starts over each time:
+>lua
+    require("org").setup({ extensions = { checklist = true } })
+<
+Give the entry a `RESET_CHECK_BOXES` property:
+>org
+    * TODO Weekly review
+    SCHEDULED: <2026-12-07 Mon ++1w>
+    :PROPERTIES:
+    :RESET_CHECK_BOXES: t
+    :END:
+    - [X] Create weekly clock report
+    - [X] Push git history for org files
+<
+Marking it done (C-c C-t, the agenda, |org-api|, any change that sets a
+done keyword) moves the repeater on as usual and turns every `[X]` and
+`[-]` of the subtree, child headings included, into `[ ]`, then updates
+the subtree's statistics cookies, as `:Org reset_checkbox_state_subtree`
+does. Entries without a repeater are reset too. Any value turns it on
+except `nil`; the property is read from the entry itself, not inherited.
+
+The extension has no options, actions or keys. org-checklist's
+`LIST_EXPORT_BASENAME` (writing the unchecked items to a file and
+printing it with a2ps) is not implemented.
 
 ==============================================================================
 35. MIGRATING FROM NVIM-ORGMODE       *org-migrate* *org-migrate-nvim-orgmode*
