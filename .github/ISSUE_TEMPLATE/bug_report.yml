@@ -24,6 +24,7 @@ body:
       options:
         - None (org.nvim itself)
         - caldav
+        - checklist
         - cli
         - code
         - diagrams

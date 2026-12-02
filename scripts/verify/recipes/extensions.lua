@@ -259,4 +259,30 @@ return {
       { note = "the file on disk has the ID the sync gave", expect = { file = { "calendar.org", "^:ID: " } } },
     },
   },
+  {
+    name = "checklist: marking a RESET_CHECK_BOXES task done unchecks its boxes",
+    files = {
+      ["tasks.org"] = {
+        "* TODO Weekly review",
+        "SCHEDULED: <2026-10-12 Mon ++1w>",
+        ":PROPERTIES:",
+        ":RESET_CHECK_BOXES: t",
+        ":END:",
+        "- [X] Clock report",
+        "- [X] Push the notes",
+      },
+    },
+    open = "tasks.org",
+    setup = { extensions = { checklist = true } },
+    steps = {
+      {
+        key = "{{org.todo_next}}",
+        note = "DONE: the repeater moves the date on, the task is TODO again and the boxes are unchecked",
+        expect = {
+          screen = { "* TODO Weekly review", "<2026-10-19 Mon ++1w>", "- [ ] Clock report", "- [ ] Push the notes" },
+          no_screen = "[X]",
+        },
+      },
+    },
+  },
 }
