@@ -154,6 +154,32 @@ local function dispatcher_items(state)
       },
     },
     {
+      key = "R",
+      label = "Export to reveal.js HTML Presentation",
+      items = {
+        { key = "R", label = "To file", value = { fmt = "reveal" } },
+        { key = "B", label = "To file and browse", value = { fmt = "reveal", open = true } },
+        {
+          key = "S",
+          label = "Current subtree to file",
+          value = {
+            -- shortcut: not exported in the background with "Async export"
+            -- on (the job has no narrow_line); forward it in
+            -- dispatch/async.lua if that is wanted
+            fn = function(state, ctx)
+              return M.export("reveal", {
+                narrow_line = ctx.subtree_line,
+                body_only = state.body_only,
+                visible_only = state.visible_only,
+                ext = { reveal_subtree = true },
+                interactive = true,
+              })
+            end,
+          },
+        },
+      },
+    },
+    {
       key = "t",
       label = "Export to Plain Text",
       items = {

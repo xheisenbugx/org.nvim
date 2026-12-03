@@ -1,0 +1,29 @@
+#+TITLE: Config
+#+OPTIONS: toc:nil num:nil timestamp:nil author:nil
+
+* Top
+:PROPERTIES:
+:CUSTOM_ID: top
+:END:
+#+begin_notes
+Not shown
+#+end_notes
+** Vertical
+:PROPERTIES:
+:CUSTOM_ID: vertical
+:END:
+#+ATTR_REVEAL: :frag t
+Text.
+*** Also a slide
+:PROPERTIES:
+:CUSTOM_ID: also
+:END:
+#+begin_src js
+console.log('<a> & b');
+#+end_src
+#+begin_src html
+<p class='x'>hi & bye</p>
+#+end_src
+#+begin_src lua
+print(1)
+#+end_src

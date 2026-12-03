@@ -240,6 +240,9 @@ local function format_spec_apply(s, spec)
   )
 end
 
+M.format_spec = format_spec
+M.format_spec_apply = format_spec_apply
+
 local function build_pre_postamble(kind, info)
   local section = info["html_" .. kind]
   if not section then

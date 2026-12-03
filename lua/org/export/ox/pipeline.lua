@@ -118,7 +118,7 @@ local export_as
 --- Export Org lines to a string with `backend`.
 ---@param backend string|table
 ---@param lines string[]
----@param opts? table { filename, bufnr, subtree_line, body_only, visible_only, ext, hooks, no_babel, no_babel_eval, no_eval_macros }
+---@param opts? table { filename, bufnr, subtree_line, narrow_line, body_only, visible_only, ext, hooks, no_babel, no_babel_eval, no_eval_macros }
 ---@return string output, table info
 function M.export_as(backend, lines, opts)
   opts = opts or {}
@@ -169,10 +169,18 @@ function export_as(backend, lines, opts)
   if opts.subtree_line then
     subtree = subtree_region(lines, opts.subtree_line, todo)
   end
-  local work = subtree and subtree.lines or lines
+  -- opts.narrow_line: the buffer narrowed to the subtree at that line
+  -- (org-narrow-to-subtree), exported with its headline
+  local narrow = not subtree and opts.narrow_line and subtree_region(lines, opts.narrow_line, todo) or nil
+  if narrow then
+    narrow.first = narrow.line
+    narrow.lines = vim.list_slice(lines, narrow.first, narrow.last)
+  end
+  local cut = subtree or narrow
+  local work = cut and cut.lines or lines
   if opts.visible_only and opts.bufnr then
     -- org-export-as parses the narrowed subtree with visible-only too
-    work = M.visible_lines(opts.bufnr, work, subtree and subtree.first or 1)
+    work = M.visible_lines(opts.bufnr, work, cut and cut.first or 1)
   end
   local expand_env = true
   -- extensions' preprocessors (e.g. #+transclude:), before #+INCLUDE
@@ -194,10 +202,10 @@ function export_as(backend, lines, opts)
     -- options and macros are read after #+INCLUDE expansion
     -- (org-export--annotate-info), so included files can define them
     local full = work
-    if subtree then
-      full = vim.list_slice(lines, 1, subtree.first - 1)
+    if cut then
+      full = vim.list_slice(lines, 1, cut.first - 1)
       vim.list_extend(full, work)
-      vim.list_extend(full, lines, subtree.last + 1)
+      vim.list_extend(full, lines, cut.last + 1)
     end
     keywords, own_keywords = M.collect_keywords(full, dir, nil, nil, filename)
   end
@@ -370,7 +378,7 @@ function export_as(backend, lines, opts)
       and #lines == vim.api.nvim_buf_line_count(bufnr)
     -- org-narrow-to-subtree stops before the newline ending a subtree,
     -- unless it ends the buffer
-    if subtree and subtree.last < #lines then
+    if cut and cut.last < #lines then
       no_final_newline = true
     end
   end
@@ -421,7 +429,7 @@ function export_as(backend, lines, opts)
   info.table_row_index_cache = {}
   info.smart_quote_cache = {}
   info.subtree_props = subtree and subtree.props or nil
-  if subtree then
+  if cut then
     -- org-export--missing-definitions: a definition outside the exported
     -- subtree is read from the widened buffer (org-footnote-get-definition)
     info.widened_footnote = function(label)
@@ -497,7 +505,7 @@ function export_as(backend, lines, opts)
       end
     end, { with_affiliated = true })
   end
-  M.expand_attachment_links(tree, work, lines, subtree, filename)
+  M.expand_attachment_links(tree, work, lines, cut, filename)
   tree = apply_filters(info.filters["parse-tree"], tree, info)
   M.collect_tree_properties(tree, info)
   if info.with_cite_processors and cite then

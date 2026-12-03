@@ -600,7 +600,7 @@ function M.org_to(backend, filename, extension, plist, pub_dir, ext_extra)
   local fd = assert(io.open(output, "wb"))
   fd:write(text)
   fd:close()
-  return output
+  return output, info
 end
 
 --- Write the Org source as coloured HTML next to its published copy
@@ -715,6 +715,14 @@ M.functions = {
   end,
   gfm = function(plist, filename, pub_dir)
     return M.org_to("gfm", filename, ".md", plist, pub_dir)
+  end,
+  -- org-reveal-publish-to-reveal
+  reveal = function(plist, filename, pub_dir)
+    local out, info = M.org_to("reveal", filename, ".html", plist, pub_dir)
+    if info.reveal_client_multiplex then
+      M.org_to("reveal", filename, "_client.html", plist, pub_dir, { reveal_client_multiplex = true })
+    end
+    return out
   end,
   ascii = function(plist, filename, pub_dir)
     return M.org_to("ascii", filename, ".txt", plist, pub_dir, { ascii_charset = "ascii" })

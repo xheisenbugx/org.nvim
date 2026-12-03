@@ -71,6 +71,7 @@ CONTENTS                                                        *org-contents*
         Back-ends ............................... |org-export-backends|
         ASCII ................................... |org-export-ascii|
         Beamer .................................. |org-export-beamer|
+        reveal.js ............................... |org-export-reveal|
         Texinfo ................................. |org-export-texinfo|
         ODT ..................................... |org-export-odt|
         KOMA-Script letters ..................... |org-export-koma-letter|
@@ -5632,6 +5633,8 @@ letters and man pages matches Emacs.
   M m                man file
   M p / M o          man PDF (groff) / PDF and open
   O O / O o / O v    Org buffer / file / file and open
+  R R / R B / R S    reveal.js file / file and open / the subtree at the
+                     cursor to file (|org-export-reveal|)
   o o / o O          ODT file / ODT and open
   d d                DOCX (pandoc)
   t A / t a          ASCII buffer / file
@@ -5722,8 +5725,8 @@ md, ascii, utf8, texinfo) are the Emacs org-export-region-to-* aliases.
 
 `:Org export {format} [subtree] [body] [visible] [buffer] [open] [async]` where
 format is html, md, gfm, ascii (or txt), latin1, utf8, latex, pdf, beamer,
-beamer-pdf, org, ics, odt, texinfo (or texi), info, koma-letter (or koma),
-koma-pdf, man, man-pdf or a pandoc format (docx, rst, epub, ...).
+beamer-pdf, reveal, org, ics, odt, texinfo (or texi), info, koma-letter (or
+koma), koma-pdf, man, man-pdf or a pandoc format (docx, rst, epub, ...).
 `:Org publish [project|file|current|all] [force]` publishes projects
 (|org-publish|). Lua: `require("org.export").export(format, opts)` returns
 the output path, `.to_string(format, opts)` the text.
@@ -6012,6 +6015,7 @@ Org           ox-org: the buffer after macro expansion, #+INCLUDE and
               removal of non-exported subtrees.
 iCalendar     |org-export-icalendar|
 Beamer        |org-export-beamer|
+reveal.js     |org-export-reveal|
 Texinfo       |org-export-texinfo|
 ODT           |org-export-odt|
 KOMA letter   |org-export-koma-letter|
@@ -6194,6 +6198,100 @@ code. The MathML of each fragment is kept in
 org-latex-mathml-directory) and reused while the fragment and the command
 are unchanged.
 
+reveal.js ~                                                *org-export-reveal*
+`:Org export reveal` (dispatcher `R R` file, `R B` file and open in the
+browser, `R S` the subtree at the cursor) writes a reveal.js presentation,
+FILE.html. It is a port of ox-reveal (github.com/yjwen/org-reveal), which is
+not part of Emacs Org, derived from the HTML back-end: the HTML keywords
+and options apply, and the output is ox-reveal's. reveal.js itself is not
+included: point `export.reveal.root` or `#+REVEAL_ROOT:` at a copy or a
+URL (https://cdn.jsdelivr.net/npm/reveal.js), "./reveal.js" by default.
+`export.reveal.reveal_js_version` or `#+REVEAL_REVEAL_JS_VERSION:` says
+whether it is reveal.js 3 or 4. Set it to 4 with a URL: left unset, only a
+directory with dist/reveal.css is found to be reveal.js 4, and a URL gets
+the files of 4 but the plugins written as for 3, which don't load.
+
+Each headline is a slide. Headlines down to `#+REVEAL_HLEVEL:`
+(`export.reveal.hlevel`, 1) go left to right and deeper ones stack under
+them; headlines below `H:` are lists as in HTML. A title slide comes first
+(`title_slide`: "auto", your own HTML with %t %a %e %d, or
+`reveal_title_slide:nil` in #+OPTIONS for none) and, with `toc:`, a table
+of contents slide. A subtree tagged :noexport_reveal: is left out.
+
+Keywords (defaults from `export.reveal`, see |org-config|):
+  REVEAL_ROOT, REVEAL_REVEAL_JS_VERSION, REVEAL_HLEVEL, REVEAL_THEME (a
+  name or a stylesheet URL), REVEAL_TITLE_SLIDE
+  REVEAL_INIT_OPTIONS   JavaScript for Reveal.initialize, such as
+                        `width:1200, slideNumber:true, transition:'cube'`
+  REVEAL_PLUGINS        `(markdown highlight zoom notes search remotes
+                        multiplex math)`, or names from
+                        REVEAL_EXTERNAL_PLUGINS: `(Name . "url")` or
+                        `(Name "url" "url")` for reveal.js 4, a dependency
+                        object `{ src: '%s/plugin.js' }` for reveal.js 3
+  REVEAL_HIGHLIGHT_CSS, REVEAL_MATHJAX_URL, REVEAL_EXTRA_CSS,
+  REVEAL_EXTRA_JS, REVEAL_EXTRA_INITIAL_JS, REVEAL_EXTRA_SCRIPT,
+  REVEAL_EXTRA_SCRIPT_SRC, REVEAL_EXTRA_SCRIPT_BEFORE_SRC
+  REVEAL_SLIDE_HEADER, REVEAL_SLIDE_FOOTER   HTML on every slide (on the
+                        title and TOC slides with `reveal_global_header:t`
+                        / `reveal_global_footer:t` in #+OPTIONS)
+  REVEAL_PREAMBLE, REVEAL_HEAD_PREAMBLE, REVEAL_POSTAMBLE, REVEAL_PROLOGUE,
+  REVEAL_EPILOGUE       HTML around the slides
+  REVEAL_DEFAULT_FRAG_STYLE
+  REVEAL_TITLE_SLIDE_BACKGROUND, REVEAL_TOC_SLIDE_BACKGROUND,
+  REVEAL_DEFAULT_SLIDE_BACKGROUND   each also with _SIZE, _POSITION,
+                        _REPEAT, _TRANSITION and _OPACITY;
+                        REVEAL_TITLE_SLIDE_STATE
+  REVEAL_MULTIPLEX_ID, REVEAL_MULTIPLEX_SECRET, REVEAL_MULTIPLEX_URL,
+  REVEAL_MULTIPLEX_SOCKETIO_URL   with an id the presenter's FILE.html
+                        comes with FILE_client.html for the audience
+  REVEAL_HTML           raw HTML
+  REVEAL: split         ends the slide and starts another for the same
+                        headline (`split:t` repeats its title)
+
+Properties of a headline: reveal_background (a colour or an image),
+reveal_background_size, _position, _repeat, _trans, _opacity,
+reveal_background_iframe, reveal_data_transition, reveal_data_state,
+reveal_extra_attr (more attributes of the <section>) and
+HTML_CONTAINER_CLASS. A slide's id is `slide_id_head` ("slide-") and its
+CUSTOM_ID or number.
+
+`#+ATTR_REVEAL: :frag t` makes the next element a fragment (shown step by
+step): `t` is `default_frag_style`, or name a style (grow, shrink, roll-in,
+fade-out, highlight-red, ..., `none`), with `:frag_idx N` for its place in
+the order. On a list, `:frag (grow shrink)` and `:frag_idx (2 1)` give
+each item its own; the last style goes on for the items left. On a source
+block, `:code_attribs` are attributes of its <code> (`data-line-numbers`)
+and `:data_id` its data-id. A `#+begin_notes` block holds the speaker
+notes of its slide (`ignore_speaker_notes` drops them). With the
+`highlight` plugin source code is left to highlight.js; `klipsify_src`
+makes js, ruby, scheme, clojure, php and html blocks editable.
+
+`reveal_single_file:t` in #+OPTIONS (`single_file`) embeds the scripts,
+stylesheets and image files in the one file; they must be local files, so
+`root` is a directory then. Publishing: `publishing_function = "reveal"`.
+
+`:Org reveal_manual_toc` (org-reveal-manual-toc) inserts a list of links to
+every headline at the cursor, a table of contents to arrange by hand.
+
+The export template (`#`) has no reveal category. The obsolete options of
+ox-reveal (`reveal_control`, `#+REVEAL_TRANS`, ...) do nothing there or
+here but warn; set them in #+REVEAL_INIT_OPTIONS.
+
+Differences from ox-reveal:
+- `R S` exports in the foreground, also with "Async export" on.
+- A fragment on an element with its own `#+ATTR_HTML: :class` gets one
+  class attribute, the fragment's (ox-reveal writes two, and the browser
+  keeps the fragment's).
+- :noexport_reveal: is left out when publishing and with #+EXCLUDE_TAGS
+  too (ox-reveal: only by its export command, without that keyword).
+- `#+REVEAL_TITLE_SLIDE: auto` is the automatic slide (ox-reveal: the
+  text "auto").
+- `#+REVEAL: split` before the first headline does nothing, and inside a
+  block it keeps the slide's id and background.
+- The reveal.js version found under `root` is forgotten after the export,
+  and the external plugins of reveal.js 3 load in the order of their
+  names.
+
 KOMA-Script letters ~                                 *org-export-koma-letter*
 `:Org export koma-letter` (dispatcher `k L` buffer, `k l` file, `k p` PDF,
 `k o` PDF and open; Emacs `C-c C-e k`) writes a scrlttr2 letter like Emacs
@@ -6337,7 +6435,7 @@ Projects are set in `export.publish.projects` (org-publish-project-alist):
     } } }
 <
 Keys are the Emacs plist properties with `_` for `-`. `publishing_function`
-is "html", "latex", "pdf", "beamer", "md", "gfm", "ascii", "latin1",
+is "html", "latex", "pdf", "beamer", "reveal", "md", "gfm", "ascii", "latin1",
 "utf8", "org", "texinfo", "attachment", a Lua function(plist, file,
 pub_dir) or a list. With "org" and `htmlized_source = true`, the source is
 also written as coloured HTML, FILE.org.html, by Neovim's |:TOhtml| (Emacs
@@ -8177,7 +8275,8 @@ export ~                                                   *org-config-export*
   show_temporary_export_buffer true, copy_to_kill_ring false,
   coding_system nil, process_citations, replace_macros true,
   smart_quotes_alist nil (|org-export|); back-end tables html, latex, md, org,
-  ascii, beamer, icalendar, odt, texinfo, koma_letter, man, publish, cite;
+  ascii, beamer, reveal, icalendar, odt, texinfo, koma_letter, man, publish,
+  cite;
   pandoc { cmd, args }; preview { host, port, open_browser, on_change,
   debounce, sync_cursor, evaluate_babel, stylesheet } (|org-preview|).
   See the comments in lua/org/config/export.lua for

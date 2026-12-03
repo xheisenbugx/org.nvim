@@ -174,6 +174,7 @@
 ---| "escape_code_in_region" # Comma-escape * and #+ lines of the selection
 ---| "evaluate_time_range" # Evaluate time range
 ---| "export" # Export dispatcher
+---| "reveal_manual_toc" # Insert a list of links to every headline (org-reveal-manual-toc)
 ---| "export_stack" # Export stack: results of background exports
 ---| "export_stack_cancel" # Cancel a background export (the stack entry at the cursor, else the newest)
 ---| "export_stack_clear" # Remove every entry from the export stack

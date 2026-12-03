@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Demo talk</title>
+<meta name="author" content="Jane Doe"/>
+<meta name="description" content=""/>
+<meta name="keywords" content=""/>
+<style type="text/css">
+.underline { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.css"/>
+
+<link rel="stylesheet" href="https://example.com/theme.css" id="theme"/>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js/plugin/highlight/monokai.css"/><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+<section id="sec-title-slide"><h1 class="title">Demo talk</h1><p class="subtitle">With a subtitle</p>
+<h2 class="author">Jane Doe</h2><h2 class="email"><a href="mailto:jane@example.com">jane@example.com</a></h2><h2 class="date">2026-10-01</h2>
+</section>
+<section id="sec-table-of-contents"><div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#/slide-first">First</a></li>
+<li><a href="#/slide-third">Third</a></li>
+</ul>
+</div>
+</div>
+</section>
+<section data-transition="zoom">
+<section id="slide-first" data-transition="zoom" data-background="#123456" data-autoslide="2000">
+<h2 id="first">First</h2>
+<p>
+Hello <a href="#/slide-third">the third</a> and \(x^2\).
+</p>
+<ul>
+<li class="fragment grow">one</li>
+<li class="fragment shrink">two</li>
+<li class="fragment shrink">three</li>
+
+</ul>
+</section>
+<section id="slide-first-split" data-transition="zoom" data-background="#123456" data-autoslide="2000">
+
+<h2>First</h2>
+<p>
+More <b>bold</b> text.
+</p>
+<aside class="notes">
+<p>
+Speaker notes
+</p>
+
+</aside>
+</section>
+<section id="slide-sub">
+<h3 id="sub">Sub</h3>
+<p class="fragment roll-in">
+A paragraph.
+</p>
+<div class="org-src-container">
+
+<pre   ><code class="lua" >1: print("&lt;hi&gt;")
+2: local x = 1
+</code></pre>
+</div>
+<div class="org-src-container">
+<label class="org-src-name">A caption</label>
+<pre  class="fragment" data-fragment-index="2" id="named"  data-id="code"><code class="python" data-line-numbers='1|2'>print(1)
+</code></pre>
+</div>
+<pre  class="example" >
+no language
+</pre>
+</section>
+</section>
+<section>
+<section id="slide-third">
+<h2 id="third">Third</h2>
+<blockquote  class="fragment fade-in">
+<p>
+Quote
+</p>
+</blockquote>
+<blockquote >
+<p>
+Plain quote
+</p>
+</blockquote>
+<div class="raw">raw</div>
+<div class="eq">
+\begin{equation}
+a = b
+\end{equation}
+
+</div>
+<div class="aside" id="orge043b86">
+<p>
+Another block
+</p>
+
+</div>
+</section>
+</section>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js/plugin/notes/notes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js/plugin/math/math.js"></script>
+<script src="https://example.com/copycode.js"></script>
+<script src="https://example.com/clipboard.js"></script>
+
+
+<script>
+// Full list of configuration options available here:
+// https://github.com/hakimel/reveal.js#configuration
+Reveal.initialize({
+plugins: [RevealHighlight, RevealNotes, RevealMath, CopyCode],
+slideNumber:true,
+width:1200
+});
+
+</script>
+</body>
+</html>
