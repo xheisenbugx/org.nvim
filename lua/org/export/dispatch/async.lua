@@ -97,6 +97,8 @@ local ok, err = pcall(function()
     result.output = export.export(job.format, {
       bufnr = buf,
       subtree_line = job.subtree_line,
+      narrow_line = job.narrow_line,
+      ext = job.ext,
       body_only = job.body_only,
       output = job.output,
       async = false,
@@ -167,6 +169,8 @@ function M.export_async(format, opts)
       filename = src ~= "" and src or nil,
       format = format,
       subtree_line = opts.subtree_line,
+      narrow_line = opts.narrow_line,
+      ext = opts.ext,
       body_only = opts.body_only,
       output = opts.output,
       to_buffer = opts.to_buffer,
