@@ -268,7 +268,7 @@ a tag or property match, or deadlines. The matches are highlighted, and
 `<leader>oe` opens the export dispatcher. The HTML, LaTeX, Beamer, KOMA
 letter, man page, Markdown, ASCII, Org, iCalendar, ODT and Texinfo
 back-ends are ports of Emacs's, there's a GitHub-flavoured Markdown
-back-end, Hugo blog posts with the `hugo` extension (a port of ox-hugo),
+back-end, reveal.js presentations (a port of ox-reveal), Hugo blog posts with the `hugo` extension (a port of ox-hugo),
 and pandoc handles DOCX, EPUB and more. You can export to a buffer to check
 the result. `:Org preview` shows a live HTML preview in the browser that
 reloads on every save, served from Neovim itself:

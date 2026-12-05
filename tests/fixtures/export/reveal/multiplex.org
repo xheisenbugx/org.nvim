@@ -1,0 +1,13 @@
+#+TITLE: Multiplex
+#+OPTIONS: toc:nil num:nil timestamp:nil author:nil reveal_title_slide:nil
+#+REVEAL_PLUGINS: (notes multiplex)
+#+REVEAL_MULTIPLEX_ID: abc123
+#+REVEAL_MULTIPLEX_SECRET: s3cret
+#+REVEAL_MULTIPLEX_URL: https://mux.example.com
+#+REVEAL_MULTIPLEX_SOCKETIO_URL: https://mux.example.com/socket.io.js
+
+* Only
+:PROPERTIES:
+:CUSTOM_ID: only
+:END:
+Text.

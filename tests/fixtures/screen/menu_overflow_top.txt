@@ -18,9 +18,9 @@ screen 80x24
 |{8:                 }{3:│}{6:  }{9:O}{6:  Export to Org                        }{12:›}{6:  }{3:│}|
 |{8:                 }{3:│}{6:  }{9:o}{6:  Export to ODT                        }{12:›}{6:  }{3:│}|
 |{8:                 }{3:│}{6:  }{9:d}{6:  Export to DOCX (pandoc)              }{12:›}{6:  }{3:│}|
+|{8:                 }{3:│}{6:  }{9:R}{6:  Export to reveal.js                  }{12:›}{6:  }{3:│}|
 |{8:                 }{3:│}{6:  }{9:t}{6:  Export to Plain Text                 }{12:›}{6:  }{3:│}|
 |{8:                 }{3:│}{6:  }{9:P}{6:  Publish                              }{12:›}{6:  }{3:│}|
-|{8:                 }{3:│}{6:  }{9:p}{6:  Other format via pandoc                 }{3:│}|
 |{8:                 }{3:╰──────────}{13: ↓ SPC more · q/Esc quit }{3:──────────╯}|
 
 {1} orgTitleKeyword -> OrgKeyword -> PreProc

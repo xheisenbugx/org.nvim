@@ -227,6 +227,7 @@ function M.get_backend(name)
       texinfo = "org.export.texinfo",
       ["koma-letter"] = "org.export.koma",
       man = "org.export.man",
+      reveal = "org.export.reveal",
     })[name]
     if mod then
       require(mod)

@@ -1,0 +1,75 @@
+#+TITLE: Demo talk
+#+SUBTITLE: With a subtitle
+#+AUTHOR: Jane Doe
+#+EMAIL: jane@example.com
+#+DATE: 2026-10-01
+#+OPTIONS: toc:1 num:nil timestamp:nil email:t
+#+REVEAL_ROOT: https://cdn.jsdelivr.net/npm/reveal.js
+#+REVEAL_REVEAL_JS_VERSION: 4
+#+REVEAL_PLUGINS: (highlight notes math CopyCode)
+#+REVEAL_EXTERNAL_PLUGINS: (CopyCode "https://example.com/copycode.js" "https://example.com/clipboard.js") (Other . "%splugin/other.js")
+#+REVEAL_INIT_OPTIONS: slideNumber:true,
+#+REVEAL_INIT_OPTIONS: width:1200
+#+REVEAL_THEME: https://example.com/theme.css
+#+REVEAL_HIGHLIGHT_CSS: %r/plugin/highlight/monokai.css
+
+* First
+:PROPERTIES:
+:CUSTOM_ID: first
+:reveal_background: #123456
+:reveal_data_transition: zoom
+:reveal_extra_attr: data-autoslide="2000"
+:END:
+Hello [[#third][the third]] and $x^2$.
+#+ATTR_REVEAL: :frag (grow shrink)
+- one
+- two
+- three
+#+REVEAL: split:t
+More *bold* text.
+#+begin_notes
+Speaker notes
+#+end_notes
+** Sub
+:PROPERTIES:
+:CUSTOM_ID: sub
+:END:
+#+ATTR_REVEAL: :frag roll-in
+A paragraph.
+#+begin_src lua -n
+print("<hi>")
+local x = 1
+#+end_src
+#+ATTR_REVEAL: :frag t :frag_idx 2 :code_attribs data-line-numbers='1|2' :data_id code
+#+NAME: named
+#+CAPTION: A caption
+#+begin_src python
+print(1)
+#+end_src
+#+begin_src
+no language
+#+end_src
+* Second                                                     :noexport_reveal:
+:PROPERTIES:
+:CUSTOM_ID: second
+:END:
+gone
+* Third
+:PROPERTIES:
+:CUSTOM_ID: third
+:END:
+#+ATTR_REVEAL: :frag fade-in
+#+begin_quote
+Quote
+#+end_quote
+#+begin_quote
+Plain quote
+#+end_quote
+#+REVEAL_HTML: <div class="raw">raw</div>
+#+ATTR_HTML: :class eq
+\begin{equation}
+a = b
+\end{equation}
+#+begin_aside
+Another block
+#+end_aside

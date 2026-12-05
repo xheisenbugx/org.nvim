@@ -623,6 +623,11 @@ group("Search & export", {
   export = { "org.export", "prompt", desc = "Export dispatcher" },
   export_stack = { "org.export", "stack_show", desc = "Export stack: results of background exports", global = true },
   beamer_mode = { "org.export.beamer_mode", "toggle", desc = "Toggle the Beamer editing mode (org-beamer-mode)" },
+  reveal_manual_toc = {
+    "org.export.reveal",
+    "manual_toc",
+    desc = "Insert a list of links to every headline (org-reveal-manual-toc)",
+  },
   beamer_select_environment = {
     "org.export.beamer_mode",
     "select_environment",

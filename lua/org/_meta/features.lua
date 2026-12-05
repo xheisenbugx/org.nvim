@@ -1306,6 +1306,97 @@
 ---(`org-beamer-frame-environment`) (default: `"orgframe"`)
 ---@field frame_environment? string
 
+---reveal.js back-end options (a port of ox-reveal), see `:h org-export-reveal`.
+---@class org.Config.Export.Reveal
+---Where reveal.js is: a directory or a URL (`org-reveal-root`).
+---(default: `"./reveal.js"`)
+---@field root? string
+---3 or 4: where reveal.js keeps its files and how plugins load; `false` finds
+---out (`org-reveal-reveal-js-version`). (default: `false`)
+---@field reveal_js_version? 3|4|false
+---Headlines down to this level are horizontal slides (`org-reveal-hlevel`).
+---(default: `1`)
+---@field hlevel? integer
+---`"auto"`, your own HTML (`%t`, `%a`, `%e`, `%d`) or `false` for no title
+---slide (`org-reveal-title-slide`). (default: `"auto"`)
+---@field title_slide? string|false
+---A theme name, or the URL of a stylesheet (`org-reveal-theme`).
+---(default: `"moon"`)
+---@field theme? string
+---JavaScript inside `Reveal.initialize` (`org-reveal-init-options`).
+---(default: `""`)
+---@field init_options? string
+---The plugins to load (`org-reveal-plugins`).
+---(default: `{ "markdown", "zoom", "notes" }`)
+---@field plugins? string[]
+---More plugins: name -> script URL(s) (reveal.js 4) or dependency object
+---(reveal.js 3) (`org-reveal-external-plugins`). (default: `{}`)
+---@field external_plugins? table<string, string|string[]>
+---The highlight.js stylesheet, `%r` is the root (`org-reveal-highlight-css`).
+---(default: `"%r/plugin/highlight/zenburn.css"`)
+---@field highlight_css? string
+---(`org-reveal-extra-css`) (default: `""`)
+---@field extra_css? string
+---(`org-reveal-extra-js`) (default: `""`)
+---@field extra_js? string
+---(`org-reveal-extra-initial-js`) (default: `""`)
+---@field extra_initial_js? string
+---JavaScript after `Reveal.initialize` (`org-reveal-extra-script`).
+---(default: `false`)
+---@field extra_script? string|false
+---(`org-reveal-extra-script-src`) (default: `{}`)
+---@field extra_script_src? string[]
+---(`org-reveal-extra-script-before-src`) (default: `{}`)
+---@field extra_script_before_src? string[]
+---One file with the scripts, stylesheets and images inside
+---(`org-reveal-single-file`). (default: `false`)
+---@field single_file? boolean
+---(`org-reveal-mathjax-url`)
+---(default: `"https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_HTMLorMML"`)
+---@field mathjax_url? string
+---HTML before the slides: a string or a `function(info)`
+---(`org-reveal-preamble`). (default: `false`)
+---@field preamble? string|false|fun(info: table): string
+---(`org-reveal-head-preamble`) (default: `false`)
+---@field head_preamble? string|false|fun(info: table): string
+---(`org-reveal-postamble`) (default: `false`)
+---@field postamble? string|false|fun(info: table): string
+---(`org-reveal-prologue`) (default: `false`)
+---@field prologue? string|false|fun(info: table): string
+---(`org-reveal-epilogue`) (default: `false`)
+---@field epilogue? string|false|fun(info: table): string
+---HTML at the top of each slide (`org-reveal-slide-header`). (default: `false`)
+---@field slide_header? string|false
+---(`org-reveal-slide-footer`) (default: `false`)
+---@field slide_footer? string|false
+---The header on the title and TOC slides too (`org-reveal-global-header`).
+---(default: `false`)
+---@field global_header? boolean
+---(`org-reveal-global-footer`) (default: `false`)
+---@field global_footer? boolean
+---(`org-reveal-default-frag-style`) (default: `false`)
+---@field default_frag_style? string|false
+---(`org-reveal-slide-id-head`) (default: `"slide-"`)
+---@field slide_id_head? string
+---(`org-reveal-ignore-speaker-notes`) (default: `false`)
+---@field ignore_speaker_notes? boolean
+---(`org-reveal-multiplex-id`) (default: `""`)
+---@field multiplex_id? string
+---(`org-reveal-multiplex-secret`) (default: `""`)
+---@field multiplex_secret? string
+---(`org-reveal-multiplex-url`) (default: `""`)
+---@field multiplex_url? string
+---(`org-reveal-multiplex-socketio-url`) (default: `""`)
+---@field multiplex_socketio_url? string
+---(`org-reveal-klipsify-src`) (default: `false`)
+---@field klipsify_src? boolean
+---(`org-reveal-klipse-css`)
+---(default: `"https://storage.googleapis.com/app.klipse.tech/css/codemirror.css"`)
+---@field klipse_css? string
+---(`org-reveal-klipse-js`)
+---(default: `"https://storage.googleapis.com/app.klipse.tech/plugin_prod/js/klipse_plugin.min.js"`)
+---@field klipse_js? string
+
 ---iCalendar back-end options (ox-icalendar).
 ---@class org.Config.Export.Icalendar
 ---(`org-icalendar-combined-agenda-file`) (default: `"~/org.ics"`)
@@ -1732,6 +1823,7 @@
 ---@field md? org.Config.Export.Md
 ---@field org? org.Config.Export.Org
 ---@field beamer? org.Config.Export.Beamer
+---@field reveal? org.Config.Export.Reveal
 ---@field icalendar? org.Config.Export.Icalendar
 ---@field publish? org.Config.Export.Publish
 ---@field ascii? org.Config.Export.Ascii

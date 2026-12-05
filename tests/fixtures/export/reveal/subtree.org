@@ -1,0 +1,25 @@
+#+TITLE: Subtree
+#+OPTIONS: toc:t num:nil timestamp:nil author:nil
+#+REVEAL_THEME: night
+
+Before the first heading.
+* Skipped
+:PROPERTIES:
+:CUSTOM_ID: skipped
+:END:
+Not exported.
+* Exported
+:PROPERTIES:
+:CUSTOM_ID: exported
+:END:
+Body.
+** Child
+:PROPERTIES:
+:CUSTOM_ID: child
+:END:
+Child body.
+* Skipped too
+:PROPERTIES:
+:CUSTOM_ID: skipped-too
+:END:
+Neither.
