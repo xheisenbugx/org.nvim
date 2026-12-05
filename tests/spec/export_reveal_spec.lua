@@ -126,6 +126,31 @@ describe("export reveal", function()
     hasnt(out, "dependencies:")
   end)
 
+  it("takes a remote root without a version as reveal.js 4, its plugins too", function()
+    local out = reveal({
+      "#+REVEAL_ROOT: https://cdn.jsdelivr.net/npm/reveal.js@4.6.1",
+      "#+REVEAL_PLUGINS: (highlight notes)",
+      "* One",
+    })
+    has(out, "https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.css")
+    has(out, '<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.js">')
+    has(out, '<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/plugin/highlight/highlight.js">')
+    has(out, "plugins: [RevealHighlight, RevealNotes]")
+    hasnt(out, "dependencies:")
+    hasnt(out, "css/print/pdf.css")
+  end)
+
+  it("keeps an explicit reveal.js 3 for a remote root", function()
+    local out = reveal({
+      "#+REVEAL_ROOT: https://example.com/reveal.js",
+      "#+REVEAL_REVEAL_JS_VERSION: 3",
+      "* One",
+    })
+    has(out, "https://example.com/reveal.js/css/reveal.css")
+    has(out, "https://example.com/reveal.js/js/reveal.js")
+    has(out, "dependencies:")
+  end)
+
   it("takes a file: URL root as a file name for the reveal.js script", function()
     local win = vim.fn.has("win32") == 1
     local url = win and "file:///C:/reveal" or "file:///opt/reveal"
