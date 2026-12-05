@@ -365,6 +365,64 @@ local defaults = {
       environments_extra = {},
       frame_environment = "orgframe", -- org-beamer-frame-environment
     },
+    --- reveal.js presentations (`:Org export reveal`), a port of ox-reveal.
+    reveal = {
+      --- Where reveal.js is: a directory or a URL (org-reveal-root).
+      root = "./reveal.js",
+      --- 3 or 4: where reveal.js keeps its files (js/ and css/, or dist/)
+      --- and how plugins load. false finds out: 4 when `root` is a URL or
+      --- holds dist/reveal.css (org-reveal-reveal-js-version).
+      reveal_js_version = false,
+      --- Headlines down to this level are horizontal slides, deeper ones
+      --- stack under them (org-reveal-hlevel).
+      hlevel = 1,
+      --- "auto" for a title slide of title, author, e-mail and date, a
+      --- string for your own HTML (%t title, %a author, %e e-mail, %d
+      --- date), false for none (org-reveal-title-slide).
+      title_slide = "auto",
+      theme = "moon", -- org-reveal-theme (a name, or the URL of a stylesheet)
+      init_options = "", -- org-reveal-init-options (JavaScript inside Reveal.initialize)
+      --- The reveal.js plugins to load: markdown, highlight, zoom, notes,
+      --- search, remotes, multiplex, math (reveal.js 4), or a name from
+      --- `external_plugins` (org-reveal-plugins).
+      plugins = { "markdown", "zoom", "notes" },
+      --- More plugins, name -> script URL(s) for reveal.js 4, name ->
+      --- dependency object ("{ src: '%s...' }", taken in name order) for
+      --- reveal.js 3; the first %s is `root` (org-reveal-external-plugins).
+      external_plugins = {},
+      highlight_css = "%r/plugin/highlight/zenburn.css", -- org-reveal-highlight-css (%r is the root)
+      extra_css = "", -- org-reveal-extra-css
+      extra_js = "", -- org-reveal-extra-js
+      extra_initial_js = "", -- org-reveal-extra-initial-js
+      extra_script = false, -- org-reveal-extra-script (JavaScript after Reveal.initialize)
+      extra_script_src = {}, -- org-reveal-extra-script-src
+      extra_script_before_src = {}, -- org-reveal-extra-script-before-src
+      --- Write one file with the scripts, stylesheets and images inside
+      --- it; they must be local files (org-reveal-single-file).
+      single_file = false,
+      mathjax_url = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_HTMLorMML", -- org-reveal-mathjax-url
+      --- HTML around the slides: a string (%t, %a, ... as in the HTML
+      --- preamble) or a function(info) (org-reveal-preamble, ...).
+      preamble = false,
+      head_preamble = false, -- org-reveal-head-preamble
+      postamble = false, -- org-reveal-postamble
+      prologue = false, -- org-reveal-prologue
+      epilogue = false, -- org-reveal-epilogue
+      slide_header = false, -- org-reveal-slide-header (HTML at the top of each slide)
+      slide_footer = false, -- org-reveal-slide-footer
+      global_header = false, -- org-reveal-global-header (the header on the title and TOC slides too)
+      global_footer = false, -- org-reveal-global-footer
+      default_frag_style = false, -- org-reveal-default-frag-style
+      slide_id_head = "slide-", -- org-reveal-slide-id-head
+      ignore_speaker_notes = false, -- org-reveal-ignore-speaker-notes
+      multiplex_id = "", -- org-reveal-multiplex-id
+      multiplex_secret = "", -- org-reveal-multiplex-secret
+      multiplex_url = "", -- org-reveal-multiplex-url
+      multiplex_socketio_url = "", -- org-reveal-multiplex-socketio-url
+      klipsify_src = false, -- org-reveal-klipsify-src
+      klipse_css = "https://storage.googleapis.com/app.klipse.tech/css/codemirror.css", -- org-reveal-klipse-css
+      klipse_js = "https://storage.googleapis.com/app.klipse.tech/plugin_prod/js/klipse_plugin.min.js", -- org-reveal-klipse-js
+    },
     icalendar = {
       combined_agenda_file = "~/org.ics", -- org-icalendar-combined-agenda-file
       combined_name = "OrgMode", -- org-icalendar-combined-name

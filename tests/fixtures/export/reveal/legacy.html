@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Legacy</title>
+<meta name="author" content="Jane Doe"/>
+<meta name="description" content=""/>
+<meta name="keywords" content=""/>
+<style type="text/css">
+.underline { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="./reveal.js/css/reveal.css"/>
+
+<link rel="stylesheet" href="./reveal.js/css/theme/moon.css" id="theme"/>
+
+<link rel="stylesheet" href="one.css"/>
+
+<link rel="stylesheet" href="two.css"/>
+<link rel="stylesheet" href="./reveal.js/plugin/highlight/zenburn.css"/>
+<!-- If the query includes 'print-pdf', include the PDF print sheet -->
+<script>
+    if( window.location.search.match( /print-pdf/gi ) ) {
+        var link = document.createElement( 'link' );
+        link.rel = 'stylesheet';
+        link.type = 'text/css';
+        link.href = './reveal.js/css/print/pdf.css';
+        document.getElementsByTagName( 'head' )[0].appendChild( link );
+    }
+</script>
+<meta name="x" content="y">
+<style>h1 { color: red; }</style>
+<style>h2 { color: blue; }</style>
+</head>
+<body>
+<p>pre Legacy</p>
+<div class="reveal">
+<p>prologue</p>
+<div class="slides">
+<section id="sec-title-slide" data-background="./title.png" data-background-size="200px" data-background-opacity="0.5" data-state="title-state"><div class="slide-header"><b>header</b></div>
+<h1>Legacy</h1><h3>Jane Doe</h3><p>100%</p>
+<div class="slide-footer">footer %t</div>
+</section>
+<section id="sec-table-of-contents" data-background="#abcdef" data-background-transition="slide"><div class="slide-header"><b>header</b></div>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#/slide-one">1. One</a>
+<ul>
+<li><a href="#/slide-one-a">1.1. One A</a></li>
+<li><a href="#/slide-one-b">1.2. One B</a></li>
+</ul>
+</li>
+<li><a href="#/slide-two">2. Two</a></li>
+</ul>
+</div>
+</div>
+<div class="slide-footer">footer %t</div>
+</section>
+<section>
+<section id="slide-one" data-background="#fedcba" data-background-size="cover" data-background-position="center" data-background-repeat="repeat" data-background-transition="fade" data-background-opacity="0.8">
+<div class="slide-header"><b>header</b></div>
+<h2 id="one"><span class="section-number-2">1.</span> One</h2>
+<p>
+Intro.
+</p>
+<div class="slide-footer">footer %t</div>
+</section>
+</section>
+<section>
+<section id="slide-one-a" class="special" data-state="alert" data-background="./img.png" data-background-size="100px" data-background-position="top" data-background-repeat="no-repeat" data-background-transition="slide" data-background-opacity="0.3">
+<div class="slide-header"><b>header</b></div>
+<h3 id="one-a"><span class="section-number-3">1.1.</span> One A</h3>
+<p class="fragment appear">
+Default fragment.
+</p>
+<ol>
+<li data-fragment-index="3" class="fragment appear"><code>[X]</code> first</li>
+<li class="off"><code>[&nbsp;]</code> second</li>
+<li data-fragment-index="1" class="fragment highlight-red" value="5">third</li>
+<li>fourth</li>
+
+</ol>
+<dl>
+<dt class="fragment appear">term</dt><dd class="fragment appear">definition</dd>
+<dt class="fragment appear"><code>[-]</code> other</dt><dd class="fragment appear">more</dd>
+
+</dl>
+<ul class="mylist" style="color:red">
+<li>plain
+<ul>
+<li>nested</li>
+
+</ul></li>
+
+</ul>
+<div class="slide-footer">footer %t</div>
+</section>
+<section id="slide-deep" data-background="#fedcba" data-background-size="cover" data-background-position="center" data-background-repeat="repeat" data-background-transition="fade" data-background-opacity="0.8">
+<div class="slide-header"><b>header</b></div>
+<h4 id="deep"><span class="section-number-4">1.1.1.</span> Deep</h4>
+<p>
+Deep text.
+</p>
+</section>
+<section id="slide-deep-split" data-background="#fedcba" data-background-size="cover" data-background-position="center" data-background-repeat="repeat" data-background-transition="fade" data-background-opacity="0.8">
+<p>
+After split.
+</p>
+<div class="slide-footer">footer %t</div>
+</section>
+</section>
+<section>
+<section id="slide-one-b" data-background-iframe="https://example.com" data-background-interactive>
+<div style="background-image: url('./bg.jpg'); background-repeat: repeat; background-size: #fedcba; position: #fedcba; opacity: #fedcba; color: red;">
+<div class="slide-header"><b>header</b></div>
+<h3 id="one-b"><span class="section-number-3">1.2.</span> One B</h3>
+<p>
+Iframe slide.
+</p>
+</div>
+<div class="slide-footer">footer %t</div>
+</section>
+</section>
+<section>
+<section id="slide-two" data-background-iframe="https://example.org" data-background-interactive>
+<div style="background: #fedcba; background-repeat: repeat; background-size: #fedcba; position: #fedcba; opacity: #fedcba; ">
+<div class="slide-header"><b>header</b></div>
+<h2 id="two"><span class="section-number-2">2.</span> Two</h2>
+<div class="org-src-container">
+
+<pre   ><code class="lua" >print("&lt;hi&gt;")
+</code></pre>
+</div>
+<div class="org-src-container">
+
+<pre  class="fragment grow"  ><code class="lua" >10: print("frag")
+</code></pre>
+</div>
+<p>
+<textarea cols="80" rows="1">
+textarea</textarea>
+</p>
+<p>
+See <a href="#/slide-one">one</a> and <a href="https://example.com">site</a> and <img src="pic.png" alt="pic.png" />.
+</p>
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides" class="fragment fade-up">
+
+
+<colgroup>
+<col  class="org-right" />
+
+<col  class="org-right" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">a</th>
+<th scope="col" class="org-right">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">1</td>
+<td class="org-right">2</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<div class="slide-footer">footer %t</div>
+</div></section>
+</section>
+</div>
+<p>epilogue</p>
+</div>
+<p>post Jane Doe</p>
+<script src="./reveal.js/js/reveal.js"></script>
+<script src="before.js"></script>
+
+<script>
+// Full list of configuration options available here:
+// https://github.com/hakimel/reveal.js#configuration
+Reveal.initialize({
+math: { mathjax: './reveal.js//mathjax.js' },
+
+// Optional libraries used to extend on reveal.js
+dependencies: [
+{ src: 'extra.js' },
+{ src: './reveal.js/plugin/ext/ext.js', async: true },
+ { src: './reveal.js/plugin/markdown/marked.js', condition: function() { return !!document.querySelector( '[data-markdown]' ); } },
+ { src: './reveal.js/plugin/markdown/markdown.js', condition: function() { return !!document.querySelector( '[data-markdown]' ); } },
+ { src: './reveal.js/plugin/highlight/highlight.js', async: true, callback: function() { hljs.initHighlightingOnLoad(); } },
+ { src: './reveal.js/plugin/zoom-js/zoom.js', async: true, condition: function() { return !!document.body.classList; } },
+ { src: './reveal.js/plugin/notes/notes.js', async: true, condition: function() { return !!document.body.classList; } },
+ { src: './reveal.js/plugin/search/search.js', async: true, condition: function() { return !!document.body.classList; } },
+ { src: './reveal.js/plugin/remotes/remotes.js', async: true, condition: function() { return !!document.body.classList; } },
+ { src: './reveal.js/lib/js/classList.js', condition: function() { return !document.body.classList; } },
+]
+
+});
+console.log("extra");
+</script>
+<script src="after1.js"></script>
+<script src="after2.js"></script>
+</body>
+</html>

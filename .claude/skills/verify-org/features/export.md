@@ -2,10 +2,10 @@
 area: export
 recipe: scripts/verify/recipes/export.lua
 keys: org.export
-modules: lua/org/export/init.lua, lua/org/export/dispatch, lua/org/export/ascii.lua, lua/org/export/html.lua, lua/org/export/markdown.lua
-specs: tests/spec/export_spec.lua, tests/spec/export_dispatch_emacs_spec.lua, tests/spec/export_ascii_spec.lua, tests/spec/emacs_export_parity_spec.lua
-doc: org-export, org-export-backends, org-export-ascii, org-export-settings
-emacs: ox.el, ox-ascii.el, ox-html.el, ox-md.el
+modules: lua/org/export/init.lua, lua/org/export/dispatch, lua/org/export/ascii.lua, lua/org/export/html.lua, lua/org/export/markdown.lua, lua/org/export/reveal.lua
+specs: tests/spec/export_spec.lua, tests/spec/export_reveal_spec.lua, tests/spec/export_dispatch_emacs_spec.lua, tests/spec/export_ascii_spec.lua, tests/spec/emacs_export_parity_spec.lua
+doc: org-export, org-export-backends, org-export-ascii, org-export-reveal, org-export-settings
+emacs: ox.el, ox-ascii.el, ox-html.el, ox-md.el, ox-reveal.el (github.com/yjwen/org-reveal)
 ---
 
 # Export
@@ -30,6 +30,8 @@ back-end that opens its submenu. Or `:Org export {format} [subtree]
 | `a` | the menu gone; "Exported to <dir>/trip.txt"; `trip.txt` on disk |
 | `h` then `h` | `trip.html` (`H` is the buffer, `o` file and open) |
 | `m` | `M  To temporary buffer`, `m  To file`, `o  To file and open`, `G` / `g` GFM |
+| `R` then `R` | `trip.html` as a reveal.js presentation: `<section id="sec-title-slide">`, a `<section id="slide-org…">` per heading, `<script src="./reveal.js/js/reveal.js">` (`B` also opens it in the browser) |
+| on "* Budget": `R` then `S` | `trip.html` with that subtree only, its heading a slide, no title slide |
 | `s` in the menu | "Export scope" goes from `buffer` to `subtree` |
 | `<Space>` in the menu | scrolled to the end: `&  Export stack`, `#  Insert default export template`, footer `↑ DEL more` |
 | `:Org export md` | `trip.md`, no menu |
@@ -67,6 +69,11 @@ back-end that opens its submenu. Or `:Org export {format} [subtree]
   `:Org export md<CR>` as keys instead, then answer. After `y` the
   "Exported to" message under the prompt leaves a Press ENTER prompt
   (the child stops answering the driver): send `y<CR>`.
+- reveal.js isn't in the scenario directory: the presentation is written
+  all the same, pointing at `./reveal.js` laid out as reveal.js 3
+  (`js/reveal.js`, a `dependencies:` list). `R S` is the narrowed
+  subtree (its heading is exported), not the `s` scope toggle (the
+  heading becomes the title), and both write `trip.html` like `h h`.
 - No pandoc or LaTeX here: `d` (DOCX), `p` (pandoc), the PDF entries
   and the "and open" entries need external programs and aren't in the
   recipe. ODT (`o o`) is written natively.

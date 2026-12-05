@@ -71,6 +71,31 @@ return {
     },
   },
   {
+    name = "the dispatcher exports a reveal.js presentation",
+    files = { ["trip.org"] = notes },
+    open = "trip.org",
+    steps = {
+      { key = "{{org.export}}R", expect = { screen = { "To file and browse", "Current subtree to file" } } },
+      { key = "R", expect = { screen = "Exported to" } },
+      { expect = { file = { "trip.html", '^<section id="sec%-title%-slide"><h1 class="title">Trip notes</h1>' } } },
+      { expect = { file = { "trip.html", '^<section id="slide%-org%x+">$' } } },
+      { expect = { file = { "trip.html", "^<li>passport</li>$" } } },
+      { expect = { file = { "trip.html", '^<script src="%./reveal%.js/js/reveal%.js"></script>$' } } },
+    },
+  },
+  {
+    name = "the reveal.js subtree entry exports the subtree at the cursor",
+    files = { ["trip.org"] = notes },
+    open = "trip.org",
+    steps = {
+      { key = "G{{org.export}}RS", expect = { screen = "Exported to" } },
+      {
+        expect = { file = { "trip.html", '^<h2 id="org%x+"><span class="section%-number%-2">1%.</span> Budget</h2>$' } },
+      },
+      { expect = { file = { "trip.html", '^<div class="slides">$' } }, note = "no title slide before the subtree's" },
+    },
+  },
+  {
     name = "Org export md writes Markdown",
     files = { ["trip.org"] = notes },
     open = "trip.org",
