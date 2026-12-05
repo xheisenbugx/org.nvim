@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.9.0] - 2026-12-05
+
+### Features
+
+- **export:** reveal.js back-end, a port of ox-reveal ([#432](https://github.com/xheisenbugx/org.nvim/pull/432))
+
 ## [v3.8.0] - 2026-12-02
 
 ### Features
@@ -799,6 +805,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.9.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.8.0...v3.9.0
 [v3.8.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.3...v3.8.0
 [v3.7.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.2...v3.7.3
 [v3.7.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.1...v3.7.2

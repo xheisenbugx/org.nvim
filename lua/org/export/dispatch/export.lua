@@ -56,7 +56,7 @@ end
 --- `export.odt.async_convert`, or `opts.async`), the process is returned
 --- too, and `opts.on_done(result|nil, err|nil)` is called when it is done.
 ---@param format string html|md|gfm|txt|ascii|latin1|utf8|latex|pdf|beamer|org|ics|<pandoc format>
----@param opts? { bufnr?: integer, subtree?: boolean, subtree_line?: integer, body_only?: boolean, visible_only?: boolean, to_buffer?: boolean, hidden?: boolean, interactive?: boolean, open?: boolean, output?: string, async?: boolean, ext?: table, options?: table, on_done?: fun(result: string?, err: string?) }
+---@param opts? { bufnr?: integer, subtree?: boolean, subtree_line?: integer, narrow_line?: integer, body_only?: boolean, visible_only?: boolean, to_buffer?: boolean, hidden?: boolean, interactive?: boolean, open?: boolean, output?: string, async?: boolean, ext?: table, options?: table, on_done?: fun(result: string?, err: string?) }
 ---@return string|nil output path (or "buffer") / nil on failure
 ---@return org.export.Process? process running in the background
 function M.export(format, opts)
@@ -77,6 +77,7 @@ function M.export(format, opts)
     filename = src,
     bufnr = bufnr,
     subtree_line = subtree_line,
+    narrow_line = opts.narrow_line,
     body_only = opts.body_only,
     visible_only = opts.visible_only,
     ext = ext,
@@ -120,7 +121,7 @@ function M.export(format, opts)
     return out
   end
   local backend, extension, charset = spec[1], spec[2], spec[3]
-  if backend == "html" then
+  if backend == "html" or backend == "reveal" then
     extension = (cfg().html or {}).extension or "html"
   end
   if charset then
@@ -148,6 +149,14 @@ function M.export(format, opts)
   end
   local out = opts.output or M.output_file_name(src, extension, info)
   write_text(out, text)
+  if backend == "reveal" and info and info.reveal_client_multiplex and not ext.reveal_client_multiplex then
+    -- ox-reveal: a multiplexed presentation has a copy for the audience
+    ext.reveal_client_multiplex = true
+    local client = render(backend, lines, xopts)
+    if client then
+      write_text(vim.fn.fnamemodify(out, ":r") .. "_client." .. extension, client)
+    end
+  end
   M.maybe_copy(text, opts.interactive)
   if spec.pdf then
     return M.compile_pdf(out, vim.tbl_extend("force", opts, { backend = backend }))

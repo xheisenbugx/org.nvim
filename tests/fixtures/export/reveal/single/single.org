@@ -1,0 +1,13 @@
+#+TITLE: Single
+#+OPTIONS: toc:nil num:nil timestamp:nil author:nil reveal_single_file:t
+#+REVEAL_PLUGINS: (notes)
+#+REVEAL_EXTRA_CSS: extra.css
+
+* Images
+:PROPERTIES:
+:CUSTOM_ID: images
+:END:
+#+ATTR_HTML: :width 50%
+[[file:dot.png]]
+
+[[file:shape.svg]]

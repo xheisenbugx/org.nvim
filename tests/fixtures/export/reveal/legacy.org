@@ -1,0 +1,105 @@
+#+TITLE: Legacy
+#+AUTHOR: Jane Doe
+#+OPTIONS: toc:2 num:t timestamp:nil reveal_global_header:t reveal_global_footer:t
+#+REVEAL_HLEVEL: 2
+#+REVEAL_PLUGINS: (markdown highlight zoom notes search remotes classList unknown)
+#+REVEAL_EXTERNAL_PLUGINS: { src: '%splugin/ext/ext.js', async: true }
+#+REVEAL_EXTRA_JS: { src: 'extra.js' }
+#+REVEAL_EXTRA_CSS: one.css
+#+REVEAL_EXTRA_CSS: two.css
+#+REVEAL_EXTRA_INITIAL_JS: math: { mathjax: '%s/mathjax.js' }
+#+REVEAL_EXTRA_SCRIPT: console.log("extra");
+#+REVEAL_EXTRA_SCRIPT_SRC: after1.js after2.js
+#+REVEAL_EXTRA_SCRIPT_BEFORE_SRC: before.js
+#+REVEAL_TITLE_SLIDE: <h1>%t</h1><h3>%a</h3><p>100%%</p>
+#+REVEAL_TITLE_SLIDE_BACKGROUND: ./title.png
+#+REVEAL_TITLE_SLIDE_BACKGROUND_SIZE: 200px
+#+REVEAL_TITLE_SLIDE_BACKGROUND_OPACITY: 0.5
+#+REVEAL_TITLE_SLIDE_STATE: title-state
+#+REVEAL_TOC_SLIDE_BACKGROUND: #abcdef
+#+REVEAL_TOC_SLIDE_BACKGROUND_TRANSITION: slide
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND: #fedcba
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND_SIZE: cover
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND_POSITION: center
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND_REPEAT: repeat
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND_TRANSITION: fade
+#+REVEAL_DEFAULT_SLIDE_BACKGROUND_OPACITY: 0.8
+#+REVEAL_SLIDE_HEADER: <b>header</b>
+#+REVEAL_SLIDE_FOOTER: footer %t
+#+REVEAL_DEFAULT_FRAG_STYLE: appear
+#+REVEAL_PREAMBLE: <p>pre %t</p>
+#+REVEAL_HEAD_PREAMBLE: <meta name="x" content="y">
+#+REVEAL_POSTAMBLE: <p>post %a</p>
+#+REVEAL_PROLOGUE: <p>prologue</p>
+#+REVEAL_EPILOGUE: <p>epilogue</p>
+#+HTML_HEAD: <style>h1 { color: red; }</style>
+#+HTML_HEAD_EXTRA: <style>h2 { color: blue; }</style>
+
+* One
+:PROPERTIES:
+:CUSTOM_ID: one
+:END:
+Intro.
+** One A
+:PROPERTIES:
+:CUSTOM_ID: one-a
+:reveal_background: ./img.png
+:reveal_background_size: 100px
+:reveal_background_position: top
+:reveal_background_repeat: no-repeat
+:reveal_background_trans: slide
+:reveal_background_opacity: 0.3
+:reveal_data_state: alert
+:html_container_class: special
+:END:
+#+ATTR_REVEAL: :frag t
+Default fragment.
+#+ATTR_REVEAL: :frag (t none highlight-red) :frag_idx (3 2 1)
+1. [X] first
+2. [ ] second
+3. [@5] third
+4. fourth
+#+ATTR_REVEAL: :frag (t)
+- term :: definition
+- [-] other :: more
+#+ATTR_HTML: :class mylist :style color:red
+- plain
+  - nested
+*** Deep
+:PROPERTIES:
+:CUSTOM_ID: deep
+:END:
+Deep text.
+#+REVEAL: split
+After split.
+** One B
+:PROPERTIES:
+:CUSTOM_ID: one-b
+:reveal_background_iframe: https://example.com
+:reveal_background: ./bg.jpg
+:reveal_extra_attr: color: red
+:END:
+Iframe slide.
+* Two
+:PROPERTIES:
+:CUSTOM_ID: two
+:reveal_background_iframe: https://example.org
+:END:
+#+begin_src lua
+print("<hi>")
+#+end_src
+#+ATTR_REVEAL: :frag grow
+#+begin_src lua -n 10
+print("frag")
+#+end_src
+#+ATTR_HTML: :textarea t
+#+begin_src lua
+textarea
+#+end_src
+See [[#one][one]] and [[https://example.com][site]] and [[file:pic.png]].
+#+ATTR_REVEAL: :frag fade-up
+| a | b |
+|---+---|
+| 1 | 2 |
+#+HTML: <hr>
+#+TOC: headlines 1

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Config</title>
+<meta name="author" content="Jane Doe"/>
+<meta name="description" content=""/>
+<meta name="keywords" content=""/>
+<style type="text/css">
+.underline { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="https://example.com/reveal/dist/reveal.css"/>
+
+<link rel="stylesheet" href="https://example.com/reveal/dist/theme/night.css" id="theme"/>
+
+<link rel="stylesheet" href="https://example.com/reveal/plugin/highlight/zenburn.css"/></head>
+<body>
+<div class="reveal">
+<div class="slides">
+<section>
+<section id="s-top">
+<h2 id="top">Top</h2>
+</section>
+</section>
+<section>
+<section id="s-vertical">
+<h3 id="vertical">Vertical</h3>
+<p class="fragment grow">
+Text.
+</p>
+</section>
+<section id="s-also">
+<h4 id="also">Also a slide</h4>
+<iframe style="background-color:white;" height="500px" width= "100%" srcdoc='<html><body><pre><code class="klipse" >
+console.log(&#39;&lt;a&gt; &amp; b&#39;);
+
+</code></pre>
+<link rel= "stylesheet" type= "text/css" href="https://storage.googleapis.com/app.klipse.tech/css/codemirror.css">
+<style>
+.CodeMirror { font-size: 2em; }
+</style>
+<script>
+window.klipse_settings = { selector_eval_js: ".klipse" };
+</script>
+<script src= "https://storage.googleapis.com/app.klipse.tech/plugin_prod/js/klipse_plugin.min.js"></script></body></html>
+'>
+</iframe>
+<iframe style="background-color:white;" height="500px" width= "100%" srcdoc='<html><body><pre><code data-editor-type="html"  class="klipse" >
+&amp;lt;p class=&#39;x&#39;&amp;gt;hi &amp;amp; bye&amp;lt;/p&amp;gt;
+
+</code></pre>
+<link rel= "stylesheet" type= "text/css" href="https://storage.googleapis.com/app.klipse.tech/css/codemirror.css">
+<style>
+.CodeMirror { font-size: 2em; }
+</style>
+<script>
+window.klipse_settings = { selector_eval_html: ".klipse" };
+</script>
+<script src= "https://storage.googleapis.com/app.klipse.tech/plugin_prod/js/klipse_plugin.min.js"></script></body></html>
+'>
+</iframe>
+<div class="org-src-container">
+
+<pre   ><code class="lua" >print(1)
+</code></pre>
+</div>
+</section>
+</section>
+</div>
+</div>
+<script src="https://example.com/reveal/dist/reveal.js"></script>
+<script src="https://example.com/reveal/plugin/highlight/highlight.js"></script>
+<script src="https://example.com/reveal/plugin/zoom/zoom.js"></script>
+<script src="https://example.com/copycode.js"></script>
+
+
+<script>
+// Full list of configuration options available here:
+// https://github.com/hakimel/reveal.js#configuration
+Reveal.initialize({
+plugins: [RevealHighlight, RevealZoom, CopyCode]
+});
+console.log(1);
+</script>
+<script src="after.js"></script>
+</body>
+</html>

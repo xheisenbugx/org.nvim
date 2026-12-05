@@ -154,6 +154,35 @@ local function dispatcher_items(state)
       },
     },
     {
+      key = "R",
+      label = "Export to reveal.js",
+      items = {
+        { key = "R", label = "To file", value = { fmt = "reveal" } },
+        { key = "B", label = "To file and browse", value = { fmt = "reveal", open = true } },
+        {
+          key = "S",
+          label = "Current subtree to file",
+          value = {
+            -- org-reveal-export-current-subtree: the buffer narrowed to
+            -- the subtree, exported with its headline
+            fn = function(state, ctx)
+              local opts = {
+                narrow_line = ctx.subtree_line,
+                body_only = state.body_only,
+                visible_only = state.visible_only,
+                ext = { reveal_subtree = true },
+                interactive = true,
+              }
+              if state.async then
+                return M.export_async("reveal", opts)
+              end
+              return M.export("reveal", opts)
+            end,
+          },
+        },
+      },
+    },
+    {
       key = "t",
       label = "Export to Plain Text",
       items = {
