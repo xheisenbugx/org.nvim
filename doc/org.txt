@@ -6207,9 +6207,9 @@ and options apply, and the output is ox-reveal's. reveal.js itself is not
 included: point `export.reveal.root` or `#+REVEAL_ROOT:` at a copy or a
 URL (https://cdn.jsdelivr.net/npm/reveal.js), "./reveal.js" by default.
 `export.reveal.reveal_js_version` or `#+REVEAL_REVEAL_JS_VERSION:` says
-whether it is reveal.js 3 or 4. Set it to 4 with a URL: left unset, only a
-directory with dist/reveal.css is found to be reveal.js 4, and a URL gets
-the files of 4 but the plugins written as for 3, which don't load.
+whether it is reveal.js 3 or 4. Left unset, a URL is reveal.js 4, and a
+directory is reveal.js 4 when it holds dist/reveal.css, else 3. For
+reveal.js 3 from a URL, set it to 3.
 
 Each headline is a slide. Headlines down to `#+REVEAL_HLEVEL:`
 (`export.reveal.hlevel`, 1) go left to right and deeper ones stack under
@@ -6278,7 +6278,11 @@ ox-reveal (`reveal_control`, `#+REVEAL_TRANS`, ...) do nothing there or
 here but warn; set them in #+REVEAL_INIT_OPTIONS.
 
 Differences from ox-reveal:
-- `R S` exports in the foreground, also with "Async export" on.
+- A URL root without a version is reveal.js 4 for the plugins too
+  (ox-reveal takes it as 4 for the file paths only, and writes the plugins
+  as for reveal.js 3, which reveal.js 4 doesn't load).
+- The dispatcher entry is "Export to reveal.js" (ox-reveal: "Export to
+  reveal.js HTML Presentation").
 - A fragment on an element with its own `#+ATTR_HTML: :class` gets one
   class attribute, the fragment's (ox-reveal writes two, and the browser
   keeps the fragment's).

@@ -131,12 +131,19 @@ end
 
 --- org-reveal--get-reveal-js-version: 3, 4 or nil (find out). ox-reveal
 --- remembers a version it found in `org-reveal-reveal-js-version`; here it
---- is remembered for the rest of this export only.
+--- is remembered for the rest of this export only. A remote root (http or
+--- https) without a version is reveal.js 4 everywhere: ox-reveal takes it
+--- as 4 for the paths only, and loads the plugins the reveal.js 3 way,
+--- which reveal.js 4 ignores (see |org-export-reveal|).
 local function js_version(info)
   if info.reveal_reveal_js_version then
     return tonumber(info.reveal_reveal_js_version)
   end
-  return info.reveal_found_version or opt("reveal_js_version", false) or nil
+  local version = info.reveal_found_version or opt("reveal_js_version", false) or nil
+  if not version and (info.reveal_root or ""):match("^https?://") then
+    return 4
+  end
+  return version
 end
 
 --- org-reveal-root-path
