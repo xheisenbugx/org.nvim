@@ -179,8 +179,14 @@ function M.calendar_date(value, calendar)
   if not c then
     return nil, "before the " .. calendar .. " calendar: " .. d:to_string()
   end
-  c.calendar = calendar
-  return c
+  return {
+    calendar = calendar,
+    year = c.year,
+    month = c.month,
+    day = c.day,
+    yday = c.yday,
+    month_name = c.month_name,
+  }
 end
 
 --- Turn what the API accepts as a date (a string, a table with year,
