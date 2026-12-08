@@ -44,7 +44,7 @@ local M = {}
 
 --- Version of the API (`MAJOR.MINOR.PATCH`). A new MINOR adds functions,
 --- fields or events; a new MAJOR may break code written for an older one.
-M.version = "1.7.0"
+M.version = "1.8.0"
 
 --- Plugin release version of org.nvim (e.g. `"3.6.1"`), distinct from
 --- `api.version`. Since API 1.6.
@@ -129,6 +129,58 @@ end
 ---@return string
 function M.format_time(fmt, time)
   return require("org.date").format_time_string(fmt, time)
+end
+
+--- Format a date (anything |api.date()| accepts) using Emacs
+--- `format-time-string` directives, like |api.format_time()|, in
+--- `calendar`: "gregorian" (default), "persian" (Jalali) or "islamic"
+--- (Hijri). In the other calendars the date directives (%Y %y %C %m %d %e
+--- %j %b %B %D %F %x %c) follow the calendar, %b being the full month
+--- name; weekday, time and ISO week directives stay as they are. A date
+--- before the calendar's first year is formatted in the Gregorian one.
+--- For `agenda.format_date`: >lua
+---   format_date = function(d)
+---     return require("org.api").format_date(d, "%A %e %B %Y", "persian")
+---   end
+--- <
+--- Since API 1.8.
+---@param value any
+---@param fmt string
+---@param calendar? "gregorian"|"persian"|"islamic"
+---@return string|nil text, string|nil err
+function M.format_date(value, fmt, calendar)
+  if calendar ~= nil and not vim.tbl_contains(require("org.date").CALENDARS, calendar) then
+    return nil, "unknown calendar: " .. tostring(calendar)
+  end
+  local d, err = H.to_date(value)
+  if not d then
+    return nil, err
+  end
+  return d:strftime(fmt, calendar)
+end
+
+--- The date `value` (anything |api.date()| accepts) in `calendar`
+--- ("persian" or "islamic"): `{ calendar, year, month, day, yday,
+--- month_name }`, `month` counting from 1 (Farvardin, Muharram). nil and
+--- an error for an unknown calendar or a day before its first year.
+--- Since API 1.8.
+---@param value any
+---@param calendar "persian"|"islamic"
+---@return {calendar: string, year: integer, month: integer, day: integer, yday: integer, month_name: string}|nil date, string|nil err
+function M.calendar_date(value, calendar)
+  if calendar ~= "persian" and calendar ~= "islamic" then
+    return nil, "unknown calendar: " .. tostring(calendar)
+  end
+  local d, err = H.to_date(value)
+  if not d then
+    return nil, err
+  end
+  local c = require("org.date").calendar_date(d:days(), calendar)
+  if not c then
+    return nil, "before the " .. calendar .. " calendar: " .. d:to_string()
+  end
+  c.calendar = calendar
+  return c
 end
 
 --- Turn what the API accepts as a date (a string, a table with year,

@@ -386,6 +386,10 @@ local defaults = {
   --- buffer with the display on use the formats (org-timestamp-translate).
   display_custom_times = false,
   time_stamp_custom_formats = { "%m/%d/%y %a", "%m/%d/%y %a %H:%M" },
+  --- Calendar of the dates in `time_stamp_custom_formats`: "gregorian",
+  --- "persian" (Jalali) or "islamic" (Hijri). Display only: the file keeps
+  --- its Gregorian timestamps. An extension (Emacs has no such option).
+  time_stamp_custom_calendar = "gregorian",
   --- Where `archive_subtree` sends entries. `%s` = current file name
   --- (org-archive-location).
   archive_location = "%s_archive::",
