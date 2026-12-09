@@ -142,28 +142,34 @@ M.display_custom_times = false
 
 --- Timestamp as displayed in exports (org-timestamp-translate): in
 --- `time_stamp_custom_formats` when custom times are on (brackets in the
---- formats are kept), else in Org syntax. `boundary` ("start" / "end")
---- translates only that part of a range.
+--- formats are kept; the date in `time_stamp_custom_calendar`), else in
+--- Org syntax. `boundary` ("start" / "end") translates only that part of
+--- a range.
 ---@param boundary? "start"|"end"
 function M.timestamp_translate(ts, boundary)
   if not M.display_custom_times or ts.ts_type == "diary" or not ts.year_start then
     -- org-element-interpret-data keeps the trailing blanks.
     return M.interpret_timestamp(ts) .. string.rep(" ", ts.post_blank or 0)
   end
-  local fmts = require("org.config").opts.time_stamp_custom_formats or {}
+  local opts = require("org.config").opts
+  local fmts, calendar = opts.time_stamp_custom_formats or {}, opts.time_stamp_custom_calendar
   local fmt = M.timestamp_has_time_p(ts) and (fmts[2] or "%m/%d/%y %a %H:%M") or (fmts[1] or "%m/%d/%y %a")
   if not boundary and (ts.ts_type == "active-range" or ts.ts_type == "inactive-range") then
-    return M.format_timestamp(ts, fmt) .. "--" .. M.format_timestamp(ts, fmt, true)
+    return M.format_timestamp(ts, fmt, false, calendar) .. "--" .. M.format_timestamp(ts, fmt, true, calendar)
   end
-  return M.format_timestamp(ts, fmt, boundary == "end")
+  return M.format_timestamp(ts, fmt, boundary == "end", calendar)
 end
 
 function M.timestamp_has_time_p(ts)
   return ts.hour_start ~= nil
 end
 
---- Format a timestamp with format-time-string directives (org-format-timestamp).
-function M.format_timestamp(ts, fmt, use_end)
+--- Format a timestamp with format-time-string directives (org-format-timestamp);
+--- with `calendar` ("persian", "islamic"), its date in that calendar
+--- (see |org.Date:strftime|).
+---@param use_end? boolean
+---@param calendar? string
+function M.format_timestamp(ts, fmt, use_end, calendar)
   if ts.ts_type == "diary" then
     return ts.raw_value
   end
@@ -172,6 +178,9 @@ function M.format_timestamp(ts, fmt, use_end)
   local d = use_end and ts.day_end or ts.day_start
   local h = (use_end and ts.hour_end or ts.hour_start) or 0
   local mi = (use_end and ts.minute_end or ts.minute_start) or 0
+  if calendar and calendar ~= "gregorian" then
+    return require("org.date").Date.new({ year = y, month = mo, day = d, hour = h, min = mi }):strftime(fmt, calendar)
+  end
   local t = os.time({ year = y, month = mo, day = d, hour = h, min = mi, sec = 0 })
   return M.format_time(fmt, t)
 end

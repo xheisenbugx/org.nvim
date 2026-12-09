@@ -1724,7 +1724,52 @@ Timestamps:
                 display is on in a buffer, exporting it writes its
                 timestamps with the formats (org-timestamp-translate; a
                 format without brackets exports without them).
+                `time_stamp_custom_calendar` shows the dates in another
+                calendar (an extension): "persian" (Jalali) or "islamic"
+                (Hijri). See |org-dates-calendar|.
 <CR>            On a timestamp: open the agenda for that day.
+
+Other calendars                                       *org-dates-calendar*
+Timestamps are always written in the Gregorian calendar, the one every
+Org tool reads. `time_stamp_custom_calendar` (an extension; Emacs has no
+such option) shows them in another calendar wherever
+`time_stamp_custom_formats` is used: the custom display in the buffer,
+the date prompt's preview, exports of a buffer with the display on, and
+ODT date fields (`export.odt.use_date_fields`, whose value stays the ISO
+date). The file is never changed. >lua
+    require("org").setup({
+      display_custom_times = true,
+      time_stamp_custom_calendar = "persian",
+      time_stamp_custom_formats = { "%Y-%m-%d %a", "%Y-%m-%d %a %H:%M" },
+    })
+<
+shows `<2026-12-07 Mon 09:00>` as `<1405-09-16 Mon 09:00>`, and
+`"%e %B %Y"` as `16 Azar 1405`. The calendars:
+  "gregorian"   the default
+  "persian"     Persian (Jalali, Solar Hijri), the official calendar of
+                Iran: Borkowski's astronomical algorithm, so Nowruz is the
+                day Iran observes it. Months Farvardin, Ordibehesht,
+                Khordad, Tir, Mordad, Shahrivar, Mehr, Aban, Azar, Dey,
+                Bahman, Esfand.
+  "islamic"     Islamic (Hijri), the arithmetic calendar of Emacs's
+                cal-islam.el (as `diary-islamic-date`), which can be a day
+                off the calendar of a country that follows the moon.
+In those, the date directives %Y %y %C %m %d %e %j %b %B (and %D %F %x %c
+built on them) are of that calendar, %b being the full month name;
+weekday, time and ISO week directives (%a %A %H %M %G %V ...) stay as they
+are. Months and digits are in Latin script, so the text has no
+right-to-left runs. A date before the calendar's first year is shown in
+the Gregorian one.
+
+The agenda's day headers are not timestamps and follow `agenda.format_date`
+(|org-agenda-contents|); use |api.format_date()| there: >lua
+    agenda = {
+      format_date = function(d)
+        return require("org.api").format_date(d, "%A %e %B %Y", "persian")
+      end,
+    },
+<
+The time grid shows times only, so it needs nothing.
 
 The calendar                                                   *org-calendar*
 Date prompts open a floating calendar. It shows the month (with `‹ ›`
@@ -2223,8 +2268,9 @@ Tags show inherited tags first, then "::" and the entry's own tags
 `tags_column` places them ("auto" = right edge of the window, 0 = one space
 after the entry text); `ui.todo_keyword_faces` and `ui.tag_faces` apply here
 too. In the clock report, links show as their description. Day headers
-use `format_date` (a strftime format or a function) and show the ISO week
-on Mondays; `weekend_days` (0 = Sunday) get the weekend highlight, and
+use `format_date` (a strftime format or a function; |api.format_date()|
+shows them in another calendar, see |org-dates-calendar|) and show the
+ISO week on Mondays; `weekend_days` (0 = Sunday) get the weekend highlight, and
 `day_face_function(date)` may return another highlight group
 (org-agenda-day-face-function).
 `todo_keyword_format` ("%-1s"; "%-12s" aligns the keywords, "" hides
@@ -8043,6 +8089,8 @@ Structure and visibility ~
   edit_timestamp_down_means_later  false  <S-Down> makes timestamps later
   display_custom_times      false     |org-dates|
   time_stamp_custom_formats { "%m/%d/%y %a", "%m/%d/%y %a %H:%M" }
+  time_stamp_custom_calendar "gregorian"  "persian", "islamic"
+                                      |org-dates-calendar|
   archive_location          "%s_archive::"
   archive_save_context_info { "time", "file", "olpath", "category", "todo",
                               "itags" }
@@ -8955,6 +9003,8 @@ API 1.6 added `api.release`, `api.lhs_list()`, `api.priority_value()`, and
 
 API 1.7 added `h:reset_checkboxes()`.
 
+API 1.8 added `api.format_date()` and `api.calendar_date()`.
+
 Files ~
                                                            *org-api-files*
 api.agenda_files()          Absolute paths of the agenda files.
@@ -8994,6 +9044,21 @@ api.priority_value(p)       Numeric rank of a priority cookie (`"A"` -> 65,
 api.format_time(fmt, [t])   Format Unix timestamp `t` (default now) using
                             Emacs `format-time-string` directives. Since
                             API 1.6.
+                                                        *api.format_date()*
+api.format_date(date, fmt, [calendar])
+                            Format a date (anything `api.date()` takes,
+                            the date `agenda.format_date` gets included)
+                            with `format-time-string` directives in
+                            `calendar`: "gregorian" (default), "persian"
+                            or "islamic" (|org-dates-calendar|). nil and
+                            an error for an invalid date or calendar.
+                            Since API 1.8.
+api.calendar_date(date, calendar)
+                            The date in "persian" or "islamic":
+                            `{ calendar, year, month, day, yday,
+                            month_name }`, months from 1 (Farvardin,
+                            Muharram); nil and an error before the
+                            calendar's first year. Since API 1.8.
 
 A file is `{ file, bufnr, title, category, filetags, properties,
 todo_keywords = { todo, done, all }, headlines }`: `file` is the path (nil
@@ -9990,6 +10055,12 @@ Differences from Emacs:
   - Wildcard file links (`file:*.org`) list the names of the matches in a
     scratch buffer instead of a Dired buffer (no `ls -l` details or Dired
     commands).
+- `time_stamp_custom_calendar` (|org-dates-calendar|) is an extension:
+  Emacs's `org-timestamp-custom-formats` are Gregorian only. Its Persian
+  calendar is Iran's official one, while `diary-persian-date` and `gC` in
+  the agenda keep the 2820-year rule of cal-persia.el, which from 1900 to
+  2100 is a day ahead in three years: 1404, 1437 and 1470 AP (2025-03-20
+  to 2026-03-20, 2058-03-20 to 2059-03-20, 2091-03-20 to 2092-03-19).
 - Diary sexps are emulated for the calendar functions of Emacs's diary
   library (all the `diary-*` sexp functions of diary-lib, cal-hebrew,
   cal-china, lunar and solar and the `diary-*-date` functions),
