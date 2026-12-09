@@ -176,7 +176,9 @@ describe("texinfo export", function()
     local info, err = require("org.export.texinfo").compile(texi)
     config.opts.export.texinfo = saved
     eq(nil, err)
-    eq(d .. "/m.info", info)
+    -- compare with / on Windows: Neovim 0.13 gives this path forward
+    -- slashes, earlier versions kept fs_realpath's backslashes
+    eq(vim.fs.normalize(d .. "/m.info"), vim.fs.normalize(info))
     eq(read(texi), read(info))
   end)
 

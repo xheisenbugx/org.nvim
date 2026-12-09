@@ -42,6 +42,9 @@ end
 ---@return string
 function M.os_name()
   local u = vim.uv.os_uname()
+  if not u then
+    return "unknown"
+  end
   return string.format("%s %s (%s)", u.sysname, u.release, u.machine)
 end
 

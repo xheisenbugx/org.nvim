@@ -987,7 +987,7 @@ function M.get_feed(url, method)
   end
   local path = url:match("^file://(.*)$")
   if path or not url:match("^%a[%w+.-]*://") then
-    path = utils.expand(vim.uri_decode(path or url))
+    path = utils.expand(utils.uri_decode(path or url))
     local fd = io.open(path, "rb")
     if not fd then
       return nil, "cannot read " .. path

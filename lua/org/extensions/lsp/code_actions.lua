@@ -452,7 +452,7 @@ function M.execute(args)
   if type(args) ~= "table" or not args.action or not args.uri then
     return false
   end
-  local path = vim.uri_to_fname(args.uri)
+  local path = require("org.utils").uri_to_fname(args.uri)
   local bufnr = require("org.utils").find_buffer(path) or vim.fn.bufadd(path)
   vim.fn.bufload(bufnr)
   local win = vim.fn.bufwinid(bufnr)

@@ -251,7 +251,7 @@ end
 --- lints again with the remaining checkers.
 local function report_keys(listbuf, srcwin, bufnr, checkers)
   local function current_checker()
-    local list = vim.fn.getloclist(srcwin, { items = 0 }).items
+    local list = vim.fn.getloclist(srcwin, { items = 0 }).items or {}
     local item = list[vim.fn.line(".")]
     return item and type(item.user_data) == "table" and item.user_data.checker or nil
   end

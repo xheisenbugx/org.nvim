@@ -112,7 +112,7 @@ end
 ---@param path string
 function M.uri(path)
   local b = M.buffer_of(path)
-  return b and vim.uri_from_bufnr(b) or vim.uri_from_fname(path)
+  return b and utils.uri_from_buf(b) or utils.uri_from_fname(path)
 end
 
 --- Whether a file name is an Org file (parsed as Org by the server).
@@ -152,7 +152,7 @@ local function make(path, bufnr)
   end
   return {
     path = path,
-    uri = bufnr and vim.uri_from_bufnr(bufnr) or vim.uri_from_fname(path),
+    uri = bufnr and utils.uri_from_buf(bufnr) or utils.uri_from_fname(path),
     bufnr = bufnr,
     file = file,
     lines = file.lines,
@@ -167,7 +167,7 @@ function M.doc(uri)
   if not uri or not uri:match("^file:") then
     return nil
   end
-  local path = vim.fs.normalize(vim.uri_to_fname(uri))
+  local path = vim.fs.normalize(utils.uri_to_fname(uri))
   return make(path, M.buffer_of(path))
 end
 
