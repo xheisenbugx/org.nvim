@@ -328,7 +328,10 @@ describe("remote: the server", function()
 
   it("answers requests in the server itself without a connection", function()
     local a = scratch_address()
-    remote.start(a)
+    eq(a, remote.start(a))
+    -- a request to its own address that it didn't recognize as its own would
+    -- wait for itself forever
+    ok(remote.is_server(), vim.inspect({ address = a, serverlist = vim.fn.serverlist() }))
     local res = remote.request("ping", nil, { address = a })
     eq(vim.fn.getpid(), res.pid)
     local _, err, reason = remote.request("nope", nil, { address = a })
