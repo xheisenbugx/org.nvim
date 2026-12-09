@@ -79,6 +79,11 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+      # action-setup-vim unpacks Neovim with unzip, which the Windows runner
+      # image 20261207 no longer ships
+      - name: unzip for action-setup-vim
+        shell: pwsh
+        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
