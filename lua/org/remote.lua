@@ -139,11 +139,20 @@ local function address_key(address)
   return address
 end
 
+--- Whether two server addresses name the same socket or pipe.
+---@param a string
+---@param b string
+---@return boolean
+function M.same_address(a, b)
+  return address_key(a) == address_key(b)
+end
+
 --- Does this Neovim listen on `address`?
 local function own(address)
-  local key = address_key(address)
-  for _, a in ipairs(vim.fn.serverlist()) do
-    if address_key(a) == key then
+  for _, a in
+    ipairs(vim.fn.serverlist() --[[@as string[] ]])
+  do
+    if M.same_address(a, address) then
       return true
     end
   end
