@@ -263,7 +263,7 @@ local function buf_of(params)
   if not uri then
     return nil
   end
-  local b = util.buffer_of(vim.uri_to_fname(uri))
+  local b = util.buffer_of(require("org.utils").uri_to_fname(uri))
   return b
 end
 

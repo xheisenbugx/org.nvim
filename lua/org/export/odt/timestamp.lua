@@ -29,9 +29,9 @@ end
 --- org-odt--format-timestamp
 local function format_timestamp(ts, use_end, iso_only)
   local has_time = not ts or ox.timestamp_has_time_p(ts)
-  local function ftime(f)
+  local function ftime(f, calendar)
     if ts then
-      return ox.format_timestamp(ts, f, use_end)
+      return ox.format_timestamp(ts, f, use_end, calendar)
     end
     return os.date(f)
   end
@@ -41,7 +41,8 @@ local function format_timestamp(ts, use_end, iso_only)
   end
   local style = has_time and "OrgDate2" or "OrgDate1"
   local d1, d2 = custom_formats()
-  local date = ftime(has_time and d2 or d1)
+  -- the shown text in `time_stamp_custom_calendar`; date-value stays ISO
+  local date = ftime(has_time and d2 or d1, require("org.config").opts.time_stamp_custom_calendar)
   local rep = ""
   if ts and ts.repeater_type then
     rep = (({ ["catch-up"] = "++", restart = ".+", cumulate = "+" })[ts.repeater_type] or "")

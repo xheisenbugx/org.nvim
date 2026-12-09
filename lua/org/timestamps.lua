@@ -613,14 +613,15 @@ function M.custom_display_enabled(bufnr)
 end
 
 --- The text a timestamp is displayed as: `time_stamp_custom_formats`
---- (org-timestamp-custom-formats) without surrounding brackets.
+--- (org-timestamp-custom-formats) without surrounding brackets, its date
+--- in `time_stamp_custom_calendar`.
 function M.custom_text(d)
   local fmts = config.opts.time_stamp_custom_formats or { "%m/%d/%y %a", "%m/%d/%y %a %H:%M" }
   local fmt = (d.hour and fmts[2] or fmts[1]) or "%Y-%m-%d"
   if fmt:match("^<.*>$") or fmt:match("^%[.*%]$") then
     fmt = fmt:sub(2, -2)
   end
-  return d:strftime(fmt)
+  return d:strftime(fmt, config.opts.time_stamp_custom_calendar)
 end
 
 --- Byte range (1-based, inclusive) of a timestamp's text that the custom

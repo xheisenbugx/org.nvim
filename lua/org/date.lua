@@ -339,17 +339,72 @@ function M.set_tz(tz)
   vim.fn.strftime("%Z", 0)
 end
 
---- format-time-string of the date (see |M.format_time_string|).
-function Date:strftime(fmt)
+---------------------------------------------------------------------------
+-- Other calendars
+---------------------------------------------------------------------------
+
+--- Calendars a date can be shown in (`time_stamp_custom_calendar`):
+--- the Gregorian one Org timestamps are written in, the Persian (Jalali,
+--- Solar Hijri) one of Iran (|org.persian_calendar|) and the arithmetic
+--- Islamic (Hijri) one of cal-islam.el.
+M.CALENDARS = { "gregorian", "persian", "islamic" }
+
+--- The date of day number `days` in `calendar` ("persian", "islamic"):
+--- its year, month, day, day of the year and month name. nil for the
+--- Gregorian calendar, an unknown one, or a day before the calendar's
+--- first year.
+---@param days integer
+---@param calendar? string
+---@return {year: integer, month: integer, day: integer, yday: integer, month_name: string}|nil
+function M.calendar_date(days, calendar)
+  if calendar ~= "persian" and calendar ~= "islamic" then
+    return nil
+  end
+  if calendar == "persian" then
+    local persian = require("org.persian_calendar")
+    local y, m, d = persian.from_days(days)
+    if not y then
+      return nil
+    end
+    return { year = y, month = m, day = d, yday = days - persian.to_days(y, 1, 1) + 1, month_name = persian.MONTHS[m] }
+  end
+  local cal = require("org.agenda.calendars")
+  local islamic = require("org.agenda.holidays.islamic")
+  local abs = days + cal.EPOCH_ABS
+  local m, d, y = islamic.from_absolute(abs)
+  if y < 1 then
+    return nil
+  end
+  return {
+    year = y,
+    month = m,
+    day = d,
+    yday = abs - islamic.to_absolute(1, 1, y) + 1,
+    month_name = cal.ISLAMIC_MONTHS[m],
+  }
+end
+
+--- format-time-string of the date (see |M.format_time_string|). With
+--- `calendar` ("persian", "islamic"), the date directives (%Y %y %C %m %d
+--- %e %j %b %B and those built on them: %D %F %x %c) are in that
+--- calendar, %b being the full month name as these calendars have no
+--- abbreviations. The weekday, time and week directives stay as they are
+--- (the ISO week ones, %G %g %V, are Gregorian by definition). A date
+--- before the calendar's first year is shown in the Gregorian one.
+---@param fmt string
+---@param calendar? string
+---@return string
+function Date:strftime(fmt, calendar)
+  local cal = calendar and M.calendar_date(self:days(), calendar)
   local time = os_time(self)
-  if time then
+  if time and not cal then
     return M.format_time_string(fmt, time)
   end
-  -- out of the C library's range (os.date can't decode it either): the
-  -- fields come from the date itself
+  -- out of the C library's range (os.date can't decode it either), or in
+  -- another calendar: the fields come from the date itself
   local days = self:days()
   local y, m, d = M.civil_from_days(days)
-  return M.format_time_string(fmt, self:to_time(), {
+  local fields = {
     year = y,
     month = m,
     day = d,
@@ -358,7 +413,13 @@ function Date:strftime(fmt)
     sec = 0,
     wday = self:weekday() % 7 + 1,
     yday = days - M.days_from_civil(y, 1, 1) + 1,
-  })
+  }
+  if cal then
+    fields.iso_year, fields.iso_yday = fields.year, fields.yday
+    fields.year, fields.month, fields.day, fields.yday = cal.year, cal.month, cal.day, cal.yday
+    fields.month_name = cal.month_name
+  end
+  return M.format_time_string(fmt, time or self:to_time(), fields)
 end
 
 ---------------------------------------------------------------------------
@@ -406,7 +467,10 @@ end
 --- %x %X %y %Y %z %:z %::z %Z %%, the flags `-` (no padding), `_` (spaces),
 --- `0` (zeros), `^` (upper case), `#` (swap case), a field width, and the
 --- ignored E / O modifiers. `fields` (an os.date("*t") table) is used
---- in place of decoding TIME, for a date the C library can't decode.
+--- in place of decoding TIME, for a date the C library can't decode or
+--- one in another calendar: then `month_name` replaces the month names,
+--- and `iso_year` / `iso_yday` (the Gregorian year and day of the year)
+--- give the ISO week.
 ---@param fmt string
 ---@param time? integer
 ---@param fields? table
@@ -453,9 +517,9 @@ function M.format_time_string(fmt, time, fields)
     elseif c == "A" then
       value, is_text = WDAY_LONG[t.wday], true
     elseif c == "b" or c == "h" then
-      value, is_text = M.MONTH_NAMES[t.month], true
+      value, is_text = t.month_name or M.MONTH_NAMES[t.month], true
     elseif c == "B" then
-      value, is_text = M.MONTH_NAMES_LONG[t.month], true
+      value, is_text = t.month_name or M.MONTH_NAMES_LONG[t.month], true
     elseif c == "p" or c == "P" then
       value, is_text = t.hour < 12 and "AM" or "PM", true
       if c == "P" or swapcase then
@@ -492,7 +556,7 @@ function M.format_time_string(fmt, time, fields)
     elseif c == "e" then
       value = num(t.day, 2, " ")
     elseif c == "g" or c == "G" then
-      local y = iso_week(t.year, t.yday, t.wday)
+      local y = iso_week(t.iso_year or t.year, t.iso_yday or t.yday, t.wday)
       value = c == "g" and num(y % 100, 2) or num(y, 1)
     elseif c == "H" then
       value = num(t.hour, 2)
@@ -522,7 +586,7 @@ function M.format_time_string(fmt, time, fields)
     elseif c == "U" then
       value = num(floor((t.yday - 1 + 7 - (t.wday - 1)) / 7), 2)
     elseif c == "V" then
-      local _, w = iso_week(t.year, t.yday, t.wday)
+      local _, w = iso_week(t.iso_year or t.year, t.iso_yday or t.yday, t.wday)
       value = num(w, 2)
     elseif c == "w" then
       value = num(t.wday - 1, 1)

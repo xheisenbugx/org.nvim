@@ -8,6 +8,16 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.10.0] - 2026-12-09
+
+### Features
+
+- **dates:** Show timestamps in the Persian or Islamic calendar ([#439](https://github.com/xheisenbugx/org.nvim/pull/439))
+
+### Fixes
+
+- Build and test cleanly on Neovim 0.13 ([#441](https://github.com/xheisenbugx/org.nvim/pull/441))
+
 ## [v3.9.1] - 2026-12-05
 
 ### Fixes
@@ -811,6 +821,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.10.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.9.1...v3.10.0
 [v3.9.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.9.0...v3.9.1
 [v3.9.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.8.0...v3.9.0
 [v3.8.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.7.3...v3.8.0

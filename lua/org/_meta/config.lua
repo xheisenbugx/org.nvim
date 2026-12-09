@@ -672,6 +672,12 @@
 ---surrounding brackets are dropped in the buffer and kept in exports. (Emacs `org-timestamp-custom-formats`,
 ---default: `{ "%m/%d/%y %a", "%m/%d/%y %a %H:%M" }`)
 ---@field time_stamp_custom_formats? string[]
+---Calendar of the dates in `time_stamp_custom_formats` (%Y %m %d %e %j
+---%b %B ...): `"persian"` (Jalali, Solar Hijri, as cal-persia.el) or
+---`"islamic"` (Hijri, the arithmetic calendar of cal-islam.el). Display
+---and export only: timestamps in the file stay Gregorian. (org.nvim
+---extension, default: `"gregorian"`)
+---@field time_stamp_custom_calendar? "gregorian"|"persian"|"islamic"
 ---Where `archive_subtree` sends entries: `"file::heading"`, `%s` = current
 ---file name. (Emacs `org-archive-location`, default: `"%s_archive::"`)
 ---@field archive_location? string

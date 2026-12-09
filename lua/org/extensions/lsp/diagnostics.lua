@@ -163,7 +163,7 @@ function M.scheduler(publish)
   local self = {}
 
   local function fail(bufnr, err)
-    publish(vim.uri_from_bufnr(bufnr), {
+    publish(require("org.utils").uri_from_buf(bufnr), {
       {
         range = { start = { line = 0, character = 0 }, ["end"] = { line = 0, character = 0 } },
         severity = 1,
@@ -223,7 +223,7 @@ function M.scheduler(publish)
       if not okj or not diags then
         return fail(bufnr, diags)
       end
-      publish(vim.uri_from_bufnr(bufnr), diags)
+      publish(require("org.utils").uri_from_buf(bufnr), diags)
     end
     step()
   end
@@ -263,7 +263,7 @@ function M.scheduler(publish)
     self.cancel(bufnr)
     linted[bufnr], cost[bufnr] = nil, nil
     if vim.api.nvim_buf_is_valid(bufnr) then
-      publish(vim.uri_from_bufnr(bufnr), {})
+      publish(require("org.utils").uri_from_buf(bufnr), {})
     end
   end
 

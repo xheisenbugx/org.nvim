@@ -74,7 +74,7 @@ local function external_line(cache, uri, lnum)
     ---@type string[]|false
     local lines = false
     if uri:match("^file:") then
-      local fname = vim.uri_to_fname(uri)
+      local fname = require("org.utils").uri_to_fname(uri)
       for _, b in ipairs(vim.api.nvim_list_bufs()) do
         if vim.api.nvim_buf_is_loaded(b) and vim.api.nvim_buf_get_name(b) == fname then
           lines = vim.api.nvim_buf_get_lines(b, 0, -1, false)
@@ -254,7 +254,7 @@ function M.forward(method, params, callback)
   if type(uri) ~= "string" or type(pos) ~= "table" then
     return callback(nil, nil)
   end
-  local org = vim.uri_to_bufnr(uri)
+  local org = require("org.utils").uri_to_buf(uri)
   mirror.flush(org)
   local g = mirror.group_at(org, pos.line + 1)
   if not g then
@@ -341,7 +341,8 @@ function M.resolve(item, callback)
   orig.textEdit = nil
   orig.additionalTextEdits = nil
   ---@type org.src_lsp.Ctx
-  local ctx = { org = tag.org, org_uri = vim.uri_from_bufnr(tag.org), g = g, enc = c.offset_encoding, cache = {} }
+  local ctx =
+    { org = tag.org, org_uri = require("org.utils").uri_from_buf(tag.org), g = g, enc = c.offset_encoding, cache = {} }
   local ok = c:request("completionItem/resolve", orig, function(err, res)
     if err or type(res) ~= "table" then
       return callback(nil, item)
