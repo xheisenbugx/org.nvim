@@ -127,10 +127,32 @@ local function listening(address)
   return false
 end
 
+--- `address` in one spelling for comparing: on Windows, pipe names are
+--- case-insensitive and Neovim 0.13's serverlist() can spell an address
+--- with other slashes than the one given to serverstart().
+---@param address string
+---@return string
+local function address_key(address)
+  if is_win then
+    return (address:gsub("/", "\\")):lower()
+  end
+  return address
+end
+
+--- Whether two server addresses name the same socket or pipe.
+---@param a string
+---@param b string
+---@return boolean
+function M.same_address(a, b)
+  return address_key(a) == address_key(b)
+end
+
 --- Does this Neovim listen on `address`?
 local function own(address)
-  for _, a in ipairs(vim.fn.serverlist()) do
-    if a == address then
+  for _, a in
+    ipairs(vim.fn.serverlist() --[[@as string[] ]])
+  do
+    if M.same_address(a, address) then
       return true
     end
   end

@@ -179,7 +179,7 @@ function M.session(send, done)
     if type(uri) ~= "string" or not uri:match("^file:") then
       return nil
     end
-    return lsp_util.canon(vim.uri_to_fname(uri))
+    return lsp_util.canon(require("org.utils").uri_to_fname(uri))
   end
 
   -- lines of files that aren't open, for one message

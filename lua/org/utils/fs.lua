@@ -87,6 +87,59 @@ function M.realpath(path)
   return real and vim.fs.normalize(real) or nil
 end
 
+---------------------------------------------------------------------------
+-- File URIs
+---------------------------------------------------------------------------
+
+-- Neovim 0.13 renamed vim.uri_to_fname() and friends to vim.uri.to_fname()
+-- and deprecated the old names. These pick the new function when it is
+-- there and the old one before 0.13. The old names are looked up by string,
+-- so a type check against a 0.13 runtime doesn't report them.
+local uri_mod
+local function uri_fn(new_name, old_name)
+  if uri_mod == nil then
+    local ok, mod = pcall(require, "vim.uri")
+    uri_mod = ok and type(mod) == "table" and type(mod.to_fname) == "function" and mod or false
+  end
+  return uri_mod and uri_mod[new_name] or vim[old_name]
+end
+
+--- The file name of a `file:` URI (vim.uri.to_fname).
+---@param uri string
+---@return string
+function M.uri_to_fname(uri)
+  return uri_fn("to_fname", "uri_to_fname")(uri)
+end
+
+--- The `file:` URI of a file name (vim.uri.from_fname).
+---@param path string
+---@return string
+function M.uri_from_fname(path)
+  return uri_fn("from_fname", "uri_from_fname")(path)
+end
+
+--- The URI of buffer `bufnr` (vim.uri.from_buf).
+---@param bufnr integer
+---@return string
+function M.uri_from_buf(bufnr)
+  return uri_fn("from_buf", "uri_from_bufnr")(bufnr)
+end
+
+--- The buffer of a URI, created (not loaded) when there is none
+--- (vim.uri.to_buf).
+---@param uri string
+---@return integer
+function M.uri_to_buf(uri)
+  return uri_fn("to_buf", "uri_to_bufnr")(uri)
+end
+
+--- `str` with its percent-encoded characters decoded (vim.uri.decode).
+---@param str string
+---@return string
+function M.uri_decode(str)
+  return uri_fn("decode", "uri_decode")(str)
+end
+
 --- `path` with forward slashes and the home directory as `~`, like
 --- abbreviate-file-name (fnamemodify ":~" keeps \ on Windows).
 ---@param path string

@@ -156,7 +156,7 @@ function M.lsp_symbols(buf, wait)
       return nil
     end
   end
-  local params = { textDocument = { uri = vim.uri_from_bufnr(buf) } }
+  local params = { textDocument = { uri = require("org.utils").uri_from_buf(buf) } }
   local ok, res = pcall(vim.lsp.buf_request_sync, buf, METHOD, params, timeout)
   if not ok or type(res) ~= "table" then
     return nil

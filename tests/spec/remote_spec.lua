@@ -18,6 +18,17 @@ local function scratch_address()
   return vim.fn.tempname() .. ".sock"
 end
 
+--- Is `address` in serverlist()? Windows with Neovim 0.13 spells a pipe
+--- there differently from the address given to serverstart().
+local function listed(address)
+  for _, l in ipairs(vim.fn.serverlist()) do
+    if remote.same_address(l, address) then
+      return true
+    end
+  end
+  return false
+end
+
 --- A temp directory with work.org, inbox.org, a config and XDG dirs.
 local function workspace()
   local dir = vim.fs.normalize(vim.fn.tempname())
@@ -88,6 +99,16 @@ local function org(dir, address, args)
   return res.code, res.stdout or "", res.stderr or ""
 end
 
+--- vim.rpcrequest that gives up after `ms` on Neovim 0.13+ (opts.timeout),
+--- so a server that never answers fails its test instead of hanging the
+--- whole spec file.
+local function rpc(chan, ms, method, ...)
+  if vim.fn.has("nvim-0.13") == 1 then
+    return vim.rpcrequest(chan, { timeout = ms }, method, ...)
+  end
+  return vim.rpcrequest(chan, method, ...)
+end
+
 -- Neovims started by server(), stopped in after_each
 local servers = {}
 
@@ -124,7 +145,7 @@ local function server(dir, address, lua)
   local chan
   vim.wait(15000, function()
     chan = remote.connect(address)
-    if chan and pcall(vim.rpcrequest, chan, "nvim_exec_lua", "return require('org.remote').is_server()", {}) then
+    if chan and pcall(rpc, chan, 5000, "nvim_exec_lua", "return require('org.remote').is_server()", {}) then
       return true
     end
     if chan then
@@ -139,7 +160,7 @@ end
 
 --- Evaluate Lua in the Neovim on `chan`.
 local function eval(chan, code, ...)
-  return vim.rpcrequest(chan, "nvim_exec_lua", code, { ... })
+  return rpc(chan, 20000, "nvim_exec_lua", code, { ... })
 end
 
 describe("remote: addresses", function()
@@ -185,12 +206,12 @@ describe("remote: the server", function()
     local a = scratch_address()
     eq(a, remote.start(a))
     ok(remote.is_server())
-    ok(vim.tbl_contains(vim.fn.serverlist(), a))
+    ok(listed(a), vim.inspect({ address = a, serverlist = vim.fn.serverlist() }))
     -- starting again is a no-op
     eq(a, remote.start(a))
     remote.stop()
     ok(not remote.is_server())
-    ok(not vim.tbl_contains(vim.fn.serverlist(), a))
+    ok(not listed(a))
   end)
 
   it("says why it can't listen on a socket path that is too long, in setup() and :checkhealth", function()
@@ -318,7 +339,10 @@ describe("remote: the server", function()
 
   it("answers requests in the server itself without a connection", function()
     local a = scratch_address()
-    remote.start(a)
+    eq(a, remote.start(a))
+    -- a request to its own address that it didn't recognize as its own would
+    -- wait for itself forever
+    ok(remote.is_server(), vim.inspect({ address = a, serverlist = vim.fn.serverlist() }))
     local res = remote.request("ping", nil, { address = a })
     eq(vim.fn.getpid(), res.pid)
     local _, err, reason = remote.request("nope", nil, { address = a })

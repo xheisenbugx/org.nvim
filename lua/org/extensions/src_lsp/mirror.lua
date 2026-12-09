@@ -278,7 +278,7 @@ local function new_group(org, conf)
     ft = conf.ft,
     lang = conf.lang,
     hidden = hidden,
-    uri = vim.uri_from_bufnr(hidden),
+    uri = require("org.utils").uri_from_buf(hidden),
     lines = { "" },
     shift = {},
     tried = 0,

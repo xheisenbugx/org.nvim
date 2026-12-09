@@ -57,6 +57,14 @@ _G.it = function(name, fn)
     io.stderr:write("   " .. full .. "\n")
     io.stderr:flush()
   end
+  -- a worker names the test it runs, so a timed-out file can say which one
+  if vim.env.ORG_TEST_RESULT then
+    local cf = io.open(vim.env.ORG_TEST_RESULT .. ".current", "wb")
+    if cf then
+      cf:write(full)
+      cf:close()
+    end
+  end
   -- specs call commands directly, which read v:count: don't let one test's
   -- count (e.g. a fed "3<C-c><C-s>") leak into the next
   vim.cmd("normal! \27")
@@ -439,9 +447,18 @@ local function run_parallel(jobs)
         entry.result = r
       end
     end
+    local current
+    if job.timed_out then
+      local cf = io.open(job.data .. "/result.json.current", "rb")
+      if cf then
+        current = cf:read("*a")
+        cf:close()
+      end
+    end
     local crashed = job.timed_out or res.code ~= 0 or (res.signal or 0) ~= 0
     if not entry.result or (crashed and entry.result.failed == 0) then
-      entry.crash = job.timed_out and string.format("timed out after %d s", timeout / 1000)
+      entry.crash = job.timed_out
+          and (string.format("timed out after %d s", timeout / 1000) .. (current and (", in: " .. current) or ""))
         or ((res.signal or 0) ~= 0 and ("killed by signal " .. res.signal))
         or (res.code ~= 0 and ("exited with code " .. tostring(res.code)))
         or "exited without results"
