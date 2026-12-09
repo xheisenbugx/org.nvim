@@ -88,6 +88,16 @@ local function org(dir, address, args)
   return res.code, res.stdout or "", res.stderr or ""
 end
 
+--- vim.rpcrequest that gives up after `ms` on Neovim 0.13+ (opts.timeout),
+--- so a server that never answers fails its test instead of hanging the
+--- whole spec file.
+local function rpc(chan, ms, method, ...)
+  if vim.fn.has("nvim-0.13") == 1 then
+    return vim.rpcrequest(chan, { timeout = ms }, method, ...)
+  end
+  return vim.rpcrequest(chan, method, ...)
+end
+
 -- Neovims started by server(), stopped in after_each
 local servers = {}
 
@@ -124,7 +134,7 @@ local function server(dir, address, lua)
   local chan
   vim.wait(15000, function()
     chan = remote.connect(address)
-    if chan and pcall(vim.rpcrequest, chan, "nvim_exec_lua", "return require('org.remote').is_server()", {}) then
+    if chan and pcall(rpc, chan, 5000, "nvim_exec_lua", "return require('org.remote').is_server()", {}) then
       return true
     end
     if chan then
@@ -139,7 +149,7 @@ end
 
 --- Evaluate Lua in the Neovim on `chan`.
 local function eval(chan, code, ...)
-  return vim.rpcrequest(chan, "nvim_exec_lua", code, { ... })
+  return rpc(chan, 20000, "nvim_exec_lua", code, { ... })
 end
 
 describe("remote: addresses", function()
