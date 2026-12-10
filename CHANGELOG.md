@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.10.1] - 2026-12-10
+
+### Fixes
+
+- **agenda:** Keep a wide character at the habit graph column ([#445](https://github.com/xheisenbugx/org.nvim/pull/445))
+
 ## [v3.10.0] - 2026-12-09
 
 ### Features
@@ -821,6 +827,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.10.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.10.0...v3.10.1
 [v3.10.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.9.1...v3.10.0
 [v3.9.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.9.0...v3.9.1
 [v3.9.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.8.0...v3.9.0
