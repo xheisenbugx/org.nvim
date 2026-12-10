@@ -60,7 +60,9 @@ function M.tags_string(item)
   return ":" .. table.concat(inh, ":") .. "::" .. table.concat(loc, ":") .. ":"
 end
 
---- Split parts at display column `col`: (before, after).
+--- Split parts at display column `col`, padding with spaces up to it. A
+--- character that straddles `col` stays before the split (move-to-column:
+--- point goes after a character the column falls within).
 local function split_parts(parts, col)
   local before, after = {}, {}
   local w = 0
@@ -73,16 +75,14 @@ local function split_parts(parts, col)
       before[#before + 1] = p
     else
       local n = col - w
-      local head = vim.fn.strcharpart(s, 0, n)
-      while utils.width(head) > n do
-        head = vim.fn.strcharpart(head, 0, vim.fn.strchars(head) - 1)
+      local nchars = vim.fn.strchars(s)
+      local k = 0
+      while k < nchars and utils.width(vim.fn.strcharpart(s, 0, k)) < n do
+        k = k + 1
       end
-      local tail = s:sub(#head + 1)
+      local head = vim.fn.strcharpart(s, 0, k)
       before[#before + 1] = { head, p[2] }
-      if utils.width(head) < n then
-        before[#before + 1] = { string.rep(" ", n - utils.width(head)) }
-      end
-      after[#after + 1] = { tail, p[2] }
+      after[#after + 1] = { s:sub(#head + 1), p[2] }
     end
     w = w + sw
   end
@@ -92,10 +92,24 @@ local function split_parts(parts, col)
   return before, after
 end
 
---- Drop the first `n` display columns of parts.
-local function drop_columns(parts, n)
-  local _, after = split_parts(parts, n)
-  return after
+--- Drop the first `n` characters of parts (delete-char).
+local function drop_chars(parts, n)
+  local out = {}
+  for _, p in ipairs(parts) do
+    local s = p[1] or ""
+    if n <= 0 then
+      out[#out + 1] = p
+    else
+      local c = vim.fn.strchars(s)
+      if c <= n then
+        n = n - c
+      else
+        out[#out + 1] = { vim.fn.strcharpart(s, n), p[2] }
+        n = 0
+      end
+    end
+  end
+  return out
 end
 
 --- The highlight of an item's priority cookie (org-agenda-fontify-priorities):
@@ -269,12 +283,13 @@ function M.item_parts(item, ctx)
 
   if item.habit then
     -- org-habit-insert-consistency-graphs: the graph overwrites the line
-    -- from `graph_column`
+    -- from `graph_column` (move-to-column, then delete-char of as many
+    -- characters as the graph has)
     local hcfg = acfg.habits or {}
     local gc = hcfg.graph_column or 40
     local glen = (hcfg.preceding_days or 21) + (hcfg.following_days or 7) + 1
     local before, after = split_parts(parts, gc)
-    after = drop_columns(after, glen)
+    after = drop_chars(after, glen)
     parts = before
     for _, g in ipairs(habits.graph(item.habit, ctx.today)) do
       parts[#parts + 1] = { g[1], g[2] }

@@ -3,7 +3,7 @@ area: agenda
 recipe: scripts/verify/recipes/agenda.lua
 keys: global.agenda, agenda.quit, agenda.todo, agenda.later, agenda.earlier, agenda.today, agenda.save_all, agenda.switch_to, agenda.goto, agenda.redo, agenda.schedule, agenda.deadline, agenda.priority_up, agenda.set_tags, agenda.clock_in, agenda.refile, agenda.archive, agenda.day_view, agenda.week_view, agenda.archives_mode
 modules: lua/org/agenda, lua/org/agenda/items.lua, lua/org/agenda/render.lua, lua/org/agenda/view.lua
-specs: tests/spec/agenda_spec.lua, tests/spec/agenda_view_spec.lua, tests/spec/agenda_dispatch_spec.lua, tests/spec/agenda_emacs_spec.lua, tests/spec/emacs_agenda_parity_spec.lua, tests/spec/ui_agenda_rendering_spec.lua, tests/spec/agenda_commands_parity_spec.lua, tests/spec/agenda_items_review_spec.lua
+specs: tests/spec/agenda_spec.lua, tests/spec/agenda_view_spec.lua, tests/spec/agenda_dispatch_spec.lua, tests/spec/agenda_emacs_spec.lua, tests/spec/emacs_agenda_parity_spec.lua, tests/spec/ui_agenda_rendering_spec.lua, tests/spec/agenda_commands_parity_spec.lua, tests/spec/agenda_items_review_spec.lua, tests/spec/habits_emacs_spec.lua
 doc: org-agenda, org-agenda-keys, org-agenda-custom-commands, org-agenda-prefix, org-agenda-bulk
 emacs: org-agenda.el
 ---
@@ -60,6 +60,10 @@ then the headline.
 - `agenda_files` must list the scenario's files (`"{{dir}}/todo.org"` or
   `"{{dir}}/*.org"`); with none the agenda is empty, which looks like a
   bug and isn't.
+- A habit (`:STYLE: habit`) line has no `Scheduled:` before its TODO
+  keyword, and its consistency graph overwrites the line from column 40
+  (`habits.graph_column`): text past it is gone, and a wide character
+  that straddles it stays (org-habit-insert-consistency-graphs).
 - Rendering (faces, the time grid, column alignment) is pinned by screen
   snapshots (`tests/spec/screen_snapshot_spec.lua`), and the lines of a
   view by real Emacs output (`tests/spec/emacs_agenda_parity_spec.lua`).

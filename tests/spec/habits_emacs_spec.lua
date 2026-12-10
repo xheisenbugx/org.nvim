@@ -298,3 +298,26 @@ describe("habit done dates (Emacs org-habit-parse-todo)", function()
     eq({ "2026-08-27", "2026-09-23" }, { bottom[1], bottom[#bottom] })
   end)
 end)
+
+-- The habit line of the agenda, pinned to Emacs Org 9.8.13 (difftest seed
+-- 3569025): org-habit-insert-consistency-graphs moves to
+-- org-habit-graph-column with move-to-column, which stops after a wide
+-- character that straddles the column, and inserts the graph there.
+describe("habit agenda lines (Emacs org-habit-insert-consistency-graphs)", function()
+  P.freeze_time()
+
+  it("keeps a wide character that straddles the graph column", function()
+    local file = require("org.parser").parse({
+      "* TODO src_python{1+1} 日本語",
+      "SCHEDULED: <2025-03-26 .+1d>",
+      ":PROPERTIES:",
+      ":STYLE: habit",
+      ":END:",
+    }, "/tmp/d3569025.org")
+    local T = require("org.date").today():days()
+    local by_day = require("org.agenda.items").agenda({ file }, T, T, { today = T })
+    local item = by_day[T][1]
+    local text = require("org.agenda.render").item_line(item, { agenda = true, width = 80, today = T })
+    eq("  d3569025:   TODO src_python{1+1} 日本語                     !       ", text)
+  end)
+end)
