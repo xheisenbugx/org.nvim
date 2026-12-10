@@ -153,4 +153,27 @@ return {
       { key = "{{agenda.archives_mode}}", expect = { no_screen = "Old shelved task" } },
     },
   },
+  {
+    -- org-habit-insert-consistency-graphs: the graph starts after a wide
+    -- character that straddles org-habit-graph-column (40), which stays;
+    -- the graph overwrites the characters after it
+    name = "a habit's graph keeps a wide character at the graph column",
+    files = {
+      ["habit.org"] = {
+        "* TODO Practise reading in 日本語",
+        "  SCHEDULED: <2026-10-12 Mon .+1d>",
+        "  :PROPERTIES:",
+        "  :STYLE: habit",
+        "  :END:",
+      },
+    },
+    open = "habit.org",
+    setup = { agenda_files = { "{{dir}}/habit.org" } },
+    steps = {
+      {
+        key = "{{global.agenda}}a",
+        expect = { screen = "habit:      TODO Practise reading in 日 " },
+      },
+    },
+  },
 }
