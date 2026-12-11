@@ -102,8 +102,14 @@ end
 --- vim.rpcrequest that gives up after `ms` on Neovim 0.13+ (opts.timeout),
 --- so a server that never answers fails its test instead of hanging the
 --- whole spec file.
+local supports_timeout
 local function rpc(chan, ms, method, ...)
-  if vim.fn.has("nvim-0.13") == 1 then
+  -- Early 0.13 builds only accept a method string. Probe once with a
+  -- read-only method rather than retrying a potentially mutating request.
+  if supports_timeout == nil then
+    supports_timeout = vim.fn.has("nvim-0.13") == 1 and pcall(vim.rpcrequest, chan, { timeout = ms }, "nvim_get_mode")
+  end
+  if supports_timeout then
     return vim.rpcrequest(chan, { timeout = ms }, method, ...)
   end
   return vim.rpcrequest(chan, method, ...)
@@ -142,19 +148,21 @@ local function server(dir, address, lua)
     "luafile " .. vim.fn.fnameescape(script),
   }, { env = e, cwd = dir })
   servers[#servers + 1] = job
-  local chan
+  local chan, last_error
   vim.wait(15000, function()
     chan = remote.connect(address)
-    if chan and pcall(rpc, chan, 5000, "nvim_exec_lua", "return require('org.remote').is_server()", {}) then
-      return true
-    end
     if chan then
+      local success, result = pcall(rpc, chan, 5000, "nvim_exec_lua", "return require('org.remote').is_server()", {})
+      if success and result then
+        return true
+      end
+      last_error = success and "not serving yet" or tostring(result)
       pcall(vim.fn.chanclose, chan)
       chan = nil
     end
     return false
   end, 50)
-  ok(chan, "the server Neovim did not start")
+  ok(chan, "the server Neovim did not start: " .. (last_error or "could not connect"))
   return job, chan
 end
 
