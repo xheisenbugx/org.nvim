@@ -96,6 +96,27 @@ return {
     },
   },
   {
+    name = "block selection supplies only its columns to capture",
+    files = { ["notes.org"] = { "ABcd", "EFgh" } },
+    open = "notes.org",
+    setup = {
+      capture = {
+        templates = {
+          q = {
+            description = "Quote",
+            template = "* Quote\n%i",
+            target = "{{dir}}/quotes.org",
+            immediate_finish = true,
+          },
+        },
+      },
+    },
+    steps = {
+      { key = "<C-v>jl{{global.capture}}", expect = { screen = "Quote" } },
+      { key = "q", expect = { file = { "quotes.org", lines = { "* Quote", "AB", "EF" } } } },
+    },
+  },
+  {
     name = "a killed capture leaves the target alone",
     files = { ["inbox.org"] = { "#+TITLE: Inbox" } },
     setup = setup,

@@ -55,3 +55,4 @@ opens in a capture window, in Insert mode where `%?` is.
   target buffer and warns with the file name and the error: give the
   scenario a wide screen (`width = 240`), or the long warning waits at a
   hit-enter prompt and the step times out.
+- A block selection feeds only its selected columns to %i. Wait for the menu before choosing the template.
