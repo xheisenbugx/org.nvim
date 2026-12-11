@@ -46,10 +46,10 @@ formulas, Babel and export.
   tree-sitter parser, external binary or companion plugin.
 - 🔁 **Works with Emacs.** It reads and writes the same plain-text format,
   so you can edit a file in Emacs today and in Neovim tomorrow.
-- 🎨 **Highlighting that matches Emacs.** Headlines, lists, dates,
-  tables, blocks, links and markup are drawn the way Emacs Org draws
-  them, byte for byte, and highlighting is never switched off on long
-  lines.
+- 🎨 **Emacs-style highlighting.** Headlines, lists, dates, tables,
+  blocks, links and markup follow Emacs Org, with
+  [documented differences](https://org-nvim.com/parity/differences.html)
+  for cases such as unclosed markup. Highlighting stays on for long lines.
 - ⌨️ **Keys that fit Vim.** Context-aware keys fall back to normal Vim
   behaviour when they don't apply (`>>` still indents, `<C-a>` still
   increments). Press `g?` in an org or agenda buffer to see what's

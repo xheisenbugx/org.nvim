@@ -184,8 +184,8 @@ function M.run(opts)
           stats.emacs_partial = stats.emacs_partial + 1
         end
       end
-      if res.emacs_error then
-        -- nothing compared
+      if res.emacs_error or #res.skipped > 0 then
+        -- Partial comparisons still report failures below, but never count as full matches.
       elseif #res.hunks == 0 then
         stats.same = stats.same + 1
       elseif #res.unknown == 0 then
@@ -294,7 +294,7 @@ function M.run(opts)
   local total = elapsed()
   stats.time = { ours = t_ours, emacs = t_emacs, total = total }
   log(
-    ("difftest: %d comparisons: %d same, %d only known differences, %d Emacs errors (%d in some sections only, %d timeouts), %d failing (%d distinct)"):format(
+    ("difftest: %d comparisons: %d full matches, %d full comparisons with only known differences, %d Emacs errors (%d partial comparisons, %d timeouts), %d failing (%d distinct)"):format(
       stats.compared,
       stats.same,
       stats.known,
@@ -333,7 +333,7 @@ function M.report(opts, failures, distinct, stats, known)
       table.concat(opts.oracles, " ")
     ),
     "",
-    ("%d comparisons: %d same, %d with only known differences, %d where Emacs raised an error or timed out (%d of them in some agenda views, S-TAB steps, tables or command steps only, compared without those), %d failing."):format(
+    ("%d comparisons: %d full matches, %d full comparisons with only known differences, %d where Emacs raised an error or timed out (%d partial comparisons with the affected sections excluded), %d failing."):format(
       stats.compared,
       stats.same,
       stats.known,
