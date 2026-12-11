@@ -4374,7 +4374,8 @@ entry done and archives it), `tags`, `priority`, `heading` and `body` are
 applied only when the entry still has the old value (or the new one);
 `mobile.force_mobile_change` (true or a list of those kinds) applies them
 anyway. `addheading` adds a child, `refile` moves the subtree to the entry
-of the new value (an `id:`/`olp:` link), `delete`, `archive` and
+of the new value (an `id:`/`olp:` link). As in |org-refile|, a move into
+the subtree itself is refused. `delete`, `archive` and
 `archive-sibling` do what they say. `* F() [[id:...]]` adds the FLAGGED tag
 and keeps the text of the request in the THEFLAGGINGNOTE property. Applied
 requests are removed from the inbox; the others stay, with the error after
@@ -9722,6 +9723,10 @@ Differences from Emacs:
 
 ==============================================================================
 33. DIFFERENCES FROM EMACS                                   *org-differences*
+
+- MobileOrg refuses to move an entry inside itself, even when the mobile
+  client requests it. Emacs org-mobile-edit pastes before cutting and
+  can lose part of the original subtree in this case.
 
 - Display: in indent mode (org-indent-mode) rows that wrap don't get the
   virtual indentation (Emacs sets a wrap-prefix; Neovim has no per-line
