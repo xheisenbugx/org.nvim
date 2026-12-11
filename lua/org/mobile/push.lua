@@ -57,6 +57,7 @@ function M.push()
     run_hook("pre_push_hook", "OrgMobilePrePush")
     M.check_setup()
     local alist = M.files_alist()
+    M.check_staging(alist)
     local paths = vim.tbl_map(function(e)
       return e.file
     end, alist)

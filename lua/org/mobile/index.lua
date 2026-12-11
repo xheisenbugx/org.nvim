@@ -20,6 +20,56 @@ local staging_dir = shared.staging_dir
 -- Setup and file list
 ---------------------------------------------------------------------------
 
+-- Resolve aliases for existing files and for new files in linked
+-- directories. Compare existing file IDs too, to catch hard links.
+local function path_keys(path)
+  local st = vim.uv.fs_stat(path)
+  local name = utils.realpath(path) or vim.fs.normalize(vim.fn.resolve(path))
+  if vim.fn.has("win32") == 1 or vim.o.fileignorecase then
+    name = vim.fn.tolower(name)
+  end
+  local id = st and st.ino and st.ino ~= 0 and ("%.0f:%.0f"):format(st.dev, st.ino) or nil
+  return name, id
+end
+
+--- The capture must be emptied only after saving to a different file.
+function M.inbox_collision()
+  local dir, inbox = staging_dir(), inbox_path()
+  if not dir or not inbox then
+    return false
+  end
+  local a, ai = path_keys(dir .. "/" .. M.capture_file)
+  local b, bi = path_keys(inbox)
+  return a == b or (ai ~= nil and ai == bi)
+end
+
+--- Check every output before writing even the first agenda. Two external
+--- files can have the same basename, and generated names are reserved.
+function M.check_staging(alist)
+  local dir = staging_dir()
+  local names, ids = {}, {}
+  local function claim(path, owner)
+    local name, id = path_keys(path)
+    local previous = names[name] or (id and ids[id])
+    if previous then
+      error(("Mobile file collision at %s (%s and %s)"):format(path, previous, owner), 0)
+    end
+    names[name] = owner
+    if id then
+      ids[id] = owner
+    end
+  end
+  for _, item in ipairs(alist) do
+    claim(item.file, item.file)
+  end
+  for _, name in ipairs({ M.capture_file, "agendas.org", "checksums.dat", cfg().index_file or "index.org" }) do
+    claim(dir .. "/" .. name, "generated " .. name)
+  end
+  for _, item in ipairs(alist) do
+    claim(dir .. "/" .. item.link, item.file)
+  end
+end
+
 --- Check the configuration (org-mobile-check-setup). Errors with a message.
 function M.check_setup()
   if not utils.is_dir(org_dir()) then
@@ -31,6 +81,9 @@ function M.check_setup()
   local inbox = inbox_path()
   if not inbox or not utils.is_dir(vim.fn.fnamemodify(inbox, ":h")) then
     error("Option `mobile.inbox_for_pull' must point to a file in an existing directory", 0)
+  end
+  if M.inbox_collision() then
+    error("mobile.inbox_for_pull must be separate from the staged capture file", 0)
   end
   if not M.checksum_binary() then
     error("No executable found to compute checksums", 0)

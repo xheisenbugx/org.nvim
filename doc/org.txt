@@ -433,7 +433,8 @@ org.nvim files ~
   `~/.notes` (as in Emacs), is a hidden file in your home directory, while
   `org_directory` defaults to `~/org`; set it to a file there, for example
   `default_notes_file = "~/org/refile.org"` (|org-capture|)
-- `mobile.directory`, when set, exists (|org-mobile|)
+- `mobile.directory`, when set, exists and the pull inbox is separate
+  from the staged capture file (|org-mobile|)
 - the session server, with `remote.enabled` (|org-remote|)
 
 org.nvim state files ~
@@ -4340,7 +4341,9 @@ A port of Org Mobile, the protocol MobileOrg-style applications use to
 view and capture offline. Set `mobile.directory` to the staging directory
 the application syncs with (WebDAV, Dropbox, ...; when Neovim cannot write
 it directly, copy the files in `mobile.post_push_hook` and
-`mobile.pre_pull_hook`).
+`mobile.pre_pull_hook`). Use a separate pull inbox. Push checks for
+collisions between sources, staged files and the reserved capture,
+agenda, index and checksum names before writing anything.
 
 :Org mobile_push    Copy `mobile.files` (default: the agenda files) into
                     the staging directory, named relative to
