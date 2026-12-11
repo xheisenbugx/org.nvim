@@ -22,6 +22,7 @@ local M = {}
 ---@field bufnr? integer the target buffer
 ---@field lnum integer|nil headline line; nil = file top level
 ---@field raw? string the headline's text, to find it again when lines moved
+---@field id? string unique ID of a cached target
 ---@field olp? string[] outline path including the target itself
 ---@field level integer|nil
 ---@field label? string label shown in the prompt
@@ -127,6 +128,16 @@ local function outline_style()
     return false
   end
   return style
+end
+
+-- Only a drawer at the start of the section (possibly after planning)
+-- can supply an ID. Avoid forcing lazy section parsing for other targets.
+local function target_id(file, hl)
+  for row = hl.line + 1, math.min(hl.body_end, hl.line + 2) do
+    if file.lines[row]:match("^%s*:") then
+      return hl:id()
+    end
+  end
 end
 
 --- Heading text of a target (links shown by their description).
@@ -243,6 +254,7 @@ function M.targets(opts)
             path = path,
             -- the headline, to find it again when the cache is stale
             raw = key and hl.raw or nil,
+            id = key and target_id(f, hl) or nil,
           }
         end
       end
@@ -262,13 +274,23 @@ local function check_position(dest)
     return dest
   end
   local file = files.get_buffer(dest.bufnr or utils.load_buffer(dest.filename))
-  if file.lines[dest.lnum] == dest.raw then
-    return dest
-  end
+  local match
   for _, hl in ipairs(file.headlines) do
-    if hl.raw == dest.raw then
-      return vim.tbl_extend("force", dest, { lnum = hl.line })
+    local matches = dest.id and target_id(file, hl) == dest.id or not dest.id and hl.raw == dest.raw
+    if matches and not dest.id and dest.olp then
+      local path = hl:outline_path()
+      path[#path + 1] = hl:plain_title()
+      matches = vim.deep_equal(path, dest.olp)
     end
+    if matches then
+      if match then
+        error("Ambiguous refile target, give it a unique ID or disable the refile cache", 0)
+      end
+      match = hl.line
+    end
+  end
+  if match then
+    return vim.tbl_extend("force", dest, { lnum = match })
   end
   error("Invalid refile position, please clear the cache with `C-u C-u C-u C-c C-w' before refiling", 0)
 end
@@ -423,7 +445,7 @@ function M.pick_target(opts)
     if create == "confirm" and not utils.confirm('Create new node "' .. table.concat(new_nodes, "/") .. '"?') then
       return nil
     end
-    return M.create_nodes(best, new_nodes)
+    return M.create_nodes(check_position(best), new_nodes)
   end
   return utils.select(targets, {
     prompt = prompt,
@@ -438,10 +460,11 @@ end
 function M.create_nodes(parent, names)
   local bufnr = utils.load_buffer(parent.filename)
   local file = files.get_buffer(bufnr)
+  local step = require("org.structure").level_increment(bufnr)
   local level, at
   if parent.lnum then
     local hl = assert(file:headline_at(parent.lnum), "refile target is not under a headline")
-    level = hl.level + 1
+    level = require("org.structure").child_level(bufnr, hl.level)
     at = hl.end_line
     while at > hl.line and vim.trim(file.lines[at] or "x") == "" do
       at = at - 1
@@ -452,7 +475,7 @@ function M.create_nodes(parent, names)
   end
   local lines = {}
   for i, name in ipairs(names) do
-    lines[#lines + 1] = string.rep("*", level + i - 1) .. " " .. name
+    lines[#lines + 1] = string.rep("*", level + (i - 1) * step) .. " " .. name
   end
   vim.api.nvim_buf_set_lines(bufnr, at, at, false, lines)
   local olp = vim.deepcopy(parent.olp)
@@ -462,7 +485,7 @@ function M.create_nodes(parent, names)
     filename = parent.filename,
     lnum = at + #lines,
     olp = olp,
-    level = level + #names - 1,
+    level = level + (#names - 1) * step,
     label = path,
     path = path,
   }
@@ -473,7 +496,7 @@ local function insertion_point(file, dest)
   if dest.lnum then
     local hl = file:headline_at(dest.lnum)
     -- as the last child (after the subtree's blank lines), or the first
-    return dest.prepend and hl.body_end or hl.end_line, hl.level + 1
+    return dest.prepend and hl.body_end or hl.end_line, require("org.structure").child_level(file.bufnr, hl.level)
   end
   if dest.prepend then
     return file.headlines[1] and file.preamble_end or #file.lines, 1
@@ -518,39 +541,39 @@ local function source_range(bufnr, lnum, range)
   return hl.line, hl.end_line
 end
 
---- Move a subtree (or given lines, or the region `src.range`) to `dest`.
----@param src { bufnr?: integer, lnum?: integer, lines?: string[], range?: integer[], save_destination?: boolean }
----@param dest org.RefileTarget
----@return integer bufnr
----@return integer lnum of the moved headline
-function M.move(src, dest)
-  dest = check_position(dest)
+local function move_tracked(src, dest, track)
   if src.lines then
-    return M.insert_subtree(src.lines, dest)
+    return M.insert_subtree(src.lines, check_position(dest))
   end
   local sbuf = src.bufnr or vim.api.nvim_get_current_buf()
   local s, e = source_range(sbuf, src.lnum or vim.api.nvim_win_get_cursor(0)[1], src.range)
   local lines = utils.file_lines(sbuf, s, e)
+  local source = assert(track.range(sbuf, s, e, { invalidate = true }))
+  dest = check_position(dest)
   local dbuf = dest.bufnr or utils.load_buffer(dest.filename)
+  local function current_range()
+    local first, last = source:rows()
+    if not first or not last or not vim.deep_equal(lines, utils.file_lines(sbuf, first, last)) then
+      error("Refile source changed; check the destination for a copy", 0)
+    end
+    return first, last
+  end
+  s, e = current_range()
   if dbuf == sbuf then
     if dest.lnum and dest.lnum >= s and dest.lnum <= e then
       error("Cannot refile to position inside the tree or region", 0)
     end
     -- the copy may land above or below the source: follow both
-    local mb, ml = marks.with(function(track)
-      local source = track.range(sbuf, s, e)
-      local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
-      local moved = track(b, l)
-      local s1, e1 = source:rows()
-      vim.api.nvim_buf_set_lines(sbuf, s1 - 1, e1, false, {})
-      return b, moved:lnum()
-    end)
-    return mb, ml
+    local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
+    local moved = track(b, l)
+    local s1, e1 = current_range()
+    vim.api.nvim_buf_set_lines(sbuf, s1 - 1, e1, false, {})
+    return b, moved:lnum()
   end
   local before = vim.api.nvim_buf_get_lines(dbuf, 0, -1, false)
   local modified = vim.bo[dbuf].modified
   local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
-  if src.save_destination and vim.fn.bufwinid(dbuf) == -1 then
+  if src.save_destination and #vim.fn.win_findbuf(dbuf) == 0 then
     local ok, err = utils.save_buffer(dbuf)
     if not ok then
       utils.restore_buffer(dbuf, before, modified)
@@ -561,13 +584,27 @@ function M.move(src, dest)
       error("Refile target not saved, subtree kept: " .. err, 0)
     end
   end
+  -- Loading and saving the destination can run user callbacks.
+  s, e = current_range()
   vim.api.nvim_buf_set_lines(sbuf, s - 1, e, false, {})
   return b, l
 end
 
+--- Move a subtree (or given lines, or the region `src.range`) to `dest`.
+---@param src { bufnr?: integer, lnum?: integer, lines?: string[], range?: integer[], save_destination?: boolean }
+---@param dest org.RefileTarget
+---@return integer bufnr
+---@return integer lnum of the moved headline
+function M.move(src, dest)
+  local buf, line = marks.with(function(track)
+    return move_tracked(src, dest, track)
+  end)
+  return buf, line
+end
+
 --- Save a buffer that is not shown in any window (hidden target files).
 local function save_if_hidden(bufnr)
-  if vim.fn.bufwinid(bufnr) == -1 then
+  if #vim.fn.win_findbuf(bufnr) == 0 then
     utils.save_buffer_or_warn(bufnr)
   end
 end
@@ -682,7 +719,7 @@ function M.refile(target, opts)
       if (config.opts.refile or {}).active_region_within_subtree then
         local line = vim.api.nvim_buf_get_lines(bufnr, range[1] - 1, range[1], false)[1]
         local parent = file:headline_at(range[1])
-        local stars = string.rep("*", parent and parent.level + 1 or 1)
+        local stars = string.rep("*", parent and require("org.structure").child_level(bufnr, parent.level) or 1)
         vim.api.nvim_buf_set_lines(bufnr, range[1] - 1, range[1], false, { stars .. " " .. vim.trim(line) })
         file = files.get_buffer(bufnr)
         hl = assert(file:headline_on(range[1]))
@@ -742,7 +779,9 @@ function M.refile(target, opts)
   local ok, dbuf, dline
   if copy then
     local lines = utils.file_lines(bufnr, s, e)
-    ok, dbuf, dline = pcall(M.insert_subtree, lines, dest)
+    ok, dbuf, dline = pcall(function()
+      return M.insert_subtree(lines, check_position(dest))
+    end)
   else
     ok, dbuf, dline = pcall(M.move, {
       bufnr = bufnr,
@@ -825,6 +864,7 @@ M["goto"] = function()
   if not dest then
     return
   end
+  dest = check_position(dest)
   vim.cmd("normal! m'")
   local lnum = dest.lnum
   if not lnum then

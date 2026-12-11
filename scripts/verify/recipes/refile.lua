@@ -49,6 +49,25 @@ return {
     },
   },
   {
+    name = "source follows inserts during a destination write",
+    files = { ["tasks.org"] = { "* Keep", "* Move" }, ["projects.org"] = { "* Garden", "* Kitchen" } },
+    open = "tasks.org",
+    setup = { refile = { targets = { { files = "{{dir}}/projects.org", max_level = 1 } } } },
+    steps = {
+      {
+        lua = [[vim.api.nvim_create_autocmd("User", {pattern="OrgFileWritten",once=true,callback=function()
+          vim.api.nvim_buf_set_lines(0,0,0,false,{"* New"})
+        end})]],
+      },
+      { at = "Move" },
+      { key = "{{org.refile}}", expect = { screen = "2: Kitchen" } },
+      { type = "2" },
+      { key = "<CR>", expect = { mode = "n" } },
+      { cmd = "write" },
+      { expect = { file = { "tasks.org", lines = { "* New", "* Keep" } } } },
+    },
+  },
+  {
     name = "refile to a heading in another file saves that file",
     files = {
       ["tasks.org"] = tasks,
@@ -79,6 +98,25 @@ return {
           file = { "tasks.org", lines = { "* Inbox", "* Home", "** TODO Paint the fence", "* Work" } },
         },
       },
+    },
+  },
+  {
+    name = "visible targets in other tabs keep drafts unsaved",
+    files = { ["tasks.org"] = { "* Keep", "* Move" }, ["projects.org"] = { "* Garden", "* Kitchen" } },
+    open = "tasks.org",
+    setup = { refile = { targets = { { files = "{{dir}}/projects.org", max_level = 1 } } } },
+    steps = {
+      {
+        lua = [[vim.cmd("tabedit "..vim.fn.fnameescape((...).."/projects.org"))
+        vim.api.nvim_buf_set_lines(0,-1,-1,false,{"Draft"})
+        vim.cmd("tabprevious")]],
+      },
+      { at = "Move" },
+      { key = "{{org.refile}}", expect = { screen = "2: Kitchen" } },
+      { type = "2" },
+      { key = "<CR>", expect = { mode = "n" } },
+      { expect = { file = { "projects.org", lines = { "* Garden", "* Kitchen" } } } },
+      { cmd = "tabnext", expect = { buffer = "^%*%* Move$", lua = "return vim.bo.modified" } },
     },
   },
   {
@@ -150,6 +188,24 @@ return {
     },
   },
   {
+    name = "cached copy follows its target",
+    files = { ["tasks.org"] = { "* Keep", "* Move" }, ["projects.org"] = { "* Garden", "* Kitchen" } },
+    open = "tasks.org",
+    setup = { refile = { use_cache = true, targets = { { files = "{{dir}}/projects.org", max_level = 1 } } } },
+    steps = {
+      {
+        lua = [[require("org.refile").targets()
+        local b=require("org.utils").load_buffer((...).."/projects.org")
+        vim.api.nvim_buf_set_lines(b,0,0,false,{"* New"})]],
+      },
+      { at = "Move" },
+      { key = "{{org.refile_copy}}", expect = { screen = "2: Kitchen" } },
+      { type = "2" },
+      { key = "<CR>", expect = { mode = "n" } },
+      { expect = { file = { "projects.org", lines = { "* New", "* Garden", "* Kitchen", "** Move" } } } },
+    },
+  },
+  {
     name = "refile_copy files a copy and keeps the original",
     files = { ["tasks.org"] = tasks },
     open = "tasks.org",
@@ -176,6 +232,17 @@ return {
           },
         },
       },
+    },
+  },
+  {
+    name = "odd level refile",
+    files = { ["tasks.org"] = { "#+STARTUP: odd", "* Inbox", "* Move" } },
+    open = "tasks.org",
+    steps = {
+      { at = "Move" },
+      { key = "{{org.refile}}", expect = { screen = "1: Inbox" } },
+      { type = "1" },
+      { key = "<CR>", expect = { buffer = "^%*%*%* Move$" } },
     },
   },
   {

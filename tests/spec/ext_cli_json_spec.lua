@@ -910,21 +910,42 @@ describe("cli json: writing", function()
   end)
 
   it("clocks in and out with JSON results", function()
+    -- Each CLI command runs in a fresh Neovim. Set its clock in the
+    -- scratch config so a minute rolling over on the runner cannot affect it.
+    local path = dir .. "/cfg.lua"
+    local cfg = read(path)
+    local function at(time)
+      local lines = {
+        'local date = require("org.date")',
+        ('function date.now() return date.parse("<2030-01-15 Tue %s>") end'):format(time),
+      }
+      vim.fn.writefile(vim.list_extend(lines, cfg), path)
+    end
+    at("09:59")
     local code, e = json(dir, { "clock", "in", "notes-id" })
     eq(0, code)
     eq(true, e.data.active)
     eq("notes-id", e.data.id)
     eq(5, e.data.line)
-    ok(e.data.start_iso:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d$"), e.data.start_iso)
+    eq("2030-01-15T09:59", e.data.start_iso)
     eq(90, e.data.effort)
+    at("10:00")
     code, e = json(dir, { "clock", "out" })
     eq(0, code)
     eq(false, e.data.active)
-    eq("0:00", e.data.duration)
+    eq(1, e.data.minutes)
+    eq("0:01", e.data.duration)
     eq(false, e.data.canceled)
     _, e = json(dir, { "clock" })
     eq(false, e.data.active)
     eq(vim.NIL, e.data.title)
+
+    -- Starting and stopping in the same minute still returns a zero duration.
+    eq(0, (json(dir, { "clock", "in", "notes-id" })))
+    code, e = json(dir, { "clock", "out" })
+    eq(0, code)
+    eq(0, e.data.minutes)
+    eq("0:00", e.data.duration)
   end)
 
   it("refuses a file a running Neovim has unsaved changes in", function()

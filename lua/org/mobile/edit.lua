@@ -156,8 +156,9 @@ end
 --- Returns a target `{ bufnr, lnum }` or nil; errors when an outline path
 --- does not exist.
 ---@param link string
+---@param refile? boolean a top-level destination needs no placeholder
 ---@return { bufnr: integer, lnum: integer }|nil
-function M.locate_entry(link)
+function M.locate_entry(link, refile)
   local decode = require("org.protocol").decode
   local id = link:match("^id:(.*)$")
   if id then
@@ -177,7 +178,9 @@ function M.locate_entry(link)
     end
     local bufnr = utils.load_buffer(utils.expand(decode(file), org_dir()))
     local n = vim.api.nvim_buf_line_count(bufnr)
-    vim.api.nvim_buf_set_lines(bufnr, n, n, false, { "" })
+    if not refile then
+      vim.api.nvim_buf_set_lines(bufnr, n, n, false, { "" })
+    end
     return { bufnr = bufnr, lnum = n + 1 }
   end
   local fpath = utils.expand(decode(file), org_dir())
@@ -206,6 +209,22 @@ function M.locate_entry(link)
   return found and { bufnr = bufnr, lnum = found.line } or nil
 end
 
+-- org-mobile-apply removes a request unless the action raises an error.
+-- The interactive archiver instead reports a failed write and returns nil.
+local function archive(target, default)
+  local actions = require("org.archive")
+  local action = default and actions.archive_subtree_default or actions.archive_subtree
+  local result = action(target)
+  -- A custom command may return nothing on success.
+  if
+    result == false
+    or (not result and not (default and type(require("org.config").opts.archive_default_command) == "function"))
+  then
+    error("Archive failed", 0)
+  end
+  return true
+end
+
 --- Apply an edit from the mobile application to the entry at target
 --- (org-mobile-edit). `what` is "todo", "tags", "priority", "heading",
 --- "body", "addheading", "refile", "delete", "archive" or
@@ -222,8 +241,10 @@ function M.edit(what, old, new, target)
     local current = hl and hl.todo
     if new == "DONEARCHIVE" then
       local todo_cfg = files.get_buffer(bufnr).settings.todo
-      require("org.todo").change_state(target, todo_cfg:first_done(current), { inhibit_note = true })
-      require("org.archive").archive_subtree(target)
+      if not require("org.todo").change_state(target, todo_cfg:first_done(current), { inhibit_note = true }) then
+        error("Could not mark entry done before archiving", 0)
+      end
+      return archive(target, true)
     elseif new == current then
       return true
     elseif current == old or forced("todo") then
@@ -293,32 +314,13 @@ function M.edit(what, old, new, target)
     if not hl then
       error("Not at a heading", 0)
     end
-    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-    local s, e = hl.line, subtree_end(lines, hl.line)
-    local sub = vim.list_slice(lines, s, e - 1)
-    local dest = M.locate_entry(new or "")
+    local dest = M.locate_entry(new or "", true)
     if not dest then
       error("Refile target not found: " .. tostring(new), 0)
     end
-    local edit = require("org.edit")
+    -- Use the same containment checks and range tracking as org-refile.
     local dhl = heading_at(dest)
-    local at
-    if dhl then
-      local dlines = vim.api.nvim_buf_get_lines(dest.bufnr, 0, -1, false)
-      at = subtree_end(dlines, dhl.line)
-      sub = edit.relevel(sub, dhl.level + 1)
-      vim.api.nvim_buf_set_lines(dest.bufnr, at - 1, at - 1, false, sub)
-    else
-      at = dest.lnum
-      sub = edit.relevel(sub, 1)
-      vim.api.nvim_buf_set_lines(dest.bufnr, at - 1, at, false, sub)
-      at = at + 1
-    end
-    if dest.bufnr == bufnr and at <= s then
-      local shift = dhl and #sub or #sub - 1
-      s, e = s + shift, e + shift
-    end
-    vim.api.nvim_buf_set_lines(bufnr, s - 1, e - 1, false, {})
+    require("org.refile").move(target, { bufnr = dest.bufnr, lnum = dhl and dhl.line or nil })
     return true
   elseif what == "delete" then
     if not hl then
@@ -328,10 +330,11 @@ function M.edit(what, old, new, target)
     vim.api.nvim_buf_set_lines(bufnr, hl.line - 1, subtree_end(lines, hl.line) - 1, false, {})
     return true
   elseif what == "archive" then
-    require("org.archive").archive_subtree(target)
-    return true
+    return archive(target)
   elseif what == "archive-sibling" then
-    require("org.archive").archive_to_sibling(target)
+    if not require("org.archive").archive_to_sibling(target) then
+      error("Archive to sibling failed", 0)
+    end
     return true
   elseif what == "body" then
     if not hl then

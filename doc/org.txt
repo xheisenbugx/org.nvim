@@ -433,7 +433,8 @@ org.nvim files ~
   `~/.notes` (as in Emacs), is a hidden file in your home directory, while
   `org_directory` defaults to `~/org`; set it to a file there, for example
   `default_notes_file = "~/org/refile.org"` (|org-capture|)
-- `mobile.directory`, when set, exists (|org-mobile|)
+- `mobile.directory`, when set, exists and the pull inbox is separate
+  from the staged capture file (|org-mobile|)
 - the session server, with `remote.enabled` (|org-remote|)
 
 org.nvim state files ~
@@ -1338,7 +1339,8 @@ change is logged and `LAST_REPEAT` set when `log_repeat` is enabled
 repeater (`+5h`) on a date without a time is an error, and the entry is
 left as it was.
   +N   shift by N units once
-  ++N  shift until the date is in the future, keeping the weekday
+  ++N  advance past today (past the current time for hourly repeats),
+       keeping the interval even after a long gap
   .+N  shift to N units after today
 Months keep the day of the month and roll over like Emacs: `<2026-01-31
 +1m>` becomes `<2026-03-03>`.
@@ -2104,7 +2106,10 @@ Agenda index                                                *org-agenda-index*
 
 With many agenda files, most of the time of the first agenda view goes
 into parsing them. Emacs has nothing like it; it changes when the files
-are parsed, never what a view shows. Options under `agenda.index`:
+are parsed, never what a view shows. The in-memory cache checks file
+identity, size, modification time and change time on disk, including
+when a sync tool preserves the modification time.
+Options under `agenda.index`:
 
   enabled        true    false: agenda files are parsed when a view needs
                          them, as without an index.
@@ -3283,7 +3288,9 @@ around each match follows |org-show-context-detail| (`occur-tree` and
 
 <prefix>c opens the template menu. `:Org capture KEY` selects a template
 directly. In Visual mode the selection becomes the template's `%i`, like
-the active region in Emacs. A count works like Emacs's prefix argument: `4<prefix>c` (C-u)
+the active region in Emacs. Blockwise selections keep just their selected
+columns, and characterwise selections respect 'selection'.
+A count works like Emacs's prefix argument: `4<prefix>c` (C-u)
 jumps to a template's target, `16<prefix>c` (C-u C-u) to the last stored
 entry and `1<prefix>c` (C-1) asks for the date of a date tree entry.
 `:Org capture_here` (C-0 C-c c) inserts the template at the cursor: an
@@ -3781,6 +3788,8 @@ when there is one). Retrieval is synchronous, like Emacs.
                 (org-after-refile-insert-hook, |org-api-events|).
 <prefix>R       Copy the subtree to a refile target, keeping the original
                 (org-refile-copy, <C-c><M-w>).
+                Refile and copy save a destination in another file only
+                if no window in any tab shows it.
 :Org refile_goto       Jump to a refile target (C-u C-c C-w).
 :Org refile_goto_last  Jump to where the last refile went
                        (C-u C-u C-c C-w); a capture does not change it.
@@ -3832,8 +3841,10 @@ shown by their heading (Emacs's org-refile-targets nil). Refile options:
                       (org-refile-use-cache): new headlines are not
                       offered until the cache is cleared with a count of
                       64 (C-u C-u C-u C-c C-w) or `:Org refile_cache_clear`;
-                      a cached target that moved is found again by its
-                      heading, one that is gone is an error
+                      a cached target is found again by its unique ID
+                      even after a rename or move. Without an ID, Org
+                      checks the heading and outline path.
+                      Missing or ambiguous targets stop the operation.
 
 <prefix>$       Archive the subtree. The location comes from the ARCHIVE
                 property, then `#+ARCHIVE:`, then `archive_location`
@@ -3864,7 +3875,9 @@ shown by their heading (Emacs's org-refile-targets nil). Refile options:
                 (Emacs org-archive-subtree has no such guard and loses
                 the subtree; this follows org-refile's check).
                 Archive and hidden-target refile save failures keep the
-                source text in place and report the write error. An
+                source text in place and report the write error. If a
+                callback edits the source during refile, check the target
+                for a copy before retrying. An
                 archive or refile file in a directory that doesn't exist
                 asks to create the directory first, as saving does in
                 Emacs; no keeps the source text ("Canceled").
@@ -4338,7 +4351,9 @@ A port of Org Mobile, the protocol MobileOrg-style applications use to
 view and capture offline. Set `mobile.directory` to the staging directory
 the application syncs with (WebDAV, Dropbox, ...; when Neovim cannot write
 it directly, copy the files in `mobile.post_push_hook` and
-`mobile.pre_pull_hook`).
+`mobile.pre_pull_hook`). Use a separate pull inbox. Push checks for
+collisions between sources, staged files and the reserved capture,
+agenda, index and checksum names before writing anything.
 
 :Org mobile_push    Copy `mobile.files` (default: the agenda files) into
                     the staging directory, named relative to
@@ -4352,7 +4367,9 @@ it directly, copy the files in `mobile.post_push_hook` and
                     commands are left out) and `checksums.dat`. Agenda
                     entries first get an ID
                     (`mobile.force_id_on_agenda_items`; else agendas.org
-                    refers to them by outline path, `olp:`).
+                    refers to them by outline path, `olp:`). A failed
+                    source save stops the push before publishing the
+                    index, checksums or running the post-push hook.
 :Org mobile_pull    Move the entries of `mobileorg.org` to the end of
                     `mobile.inbox_for_pull` (emptying it), then apply the
                     edit requests found there (below) and show the flagged
@@ -4368,15 +4385,18 @@ to remove the FLAGGED tag and the note. <C-c><C-x><CR>g pulls,
 
 Requests look like `* F(edit:todo) [[id:ID][title]]` with `** Old value` and
 `** New value` children. Edits of `todo` (the value "DONEARCHIVE" marks the
-entry done and archives it), `tags`, `priority`, `heading` and `body` are
-applied only when the entry still has the old value (or the new one);
+entry done and runs `archive_default_command`, so `set_tag` leaves it in
+place), `tags`, `priority`, `heading` and `body` are applied only when the
+entry still has the old value (or the new one);
 `mobile.force_mobile_change` (true or a list of those kinds) applies them
 anyway. `addheading` adds a child, `refile` moves the subtree to the entry
-of the new value (an `id:`/`olp:` link), `delete`, `archive` and
+of the new value (an `id:`/`olp:` link). As in |org-refile|, a move into
+the subtree itself is refused. `delete`, `archive` and
 `archive-sibling` do what they say. `* F() [[id:...]]` adds the FLAGGED tag
 and keeps the text of the request in the THEFLAGGINGNOTE property. Applied
 requests are removed from the inbox; the others stay, with the error after
 their stars ("BAD REFERENCE", "BAD FLAG", or why the edit was refused).
+An archive request also stays in the inbox if writing the archive fails.
 Changed files get a `#+LAST_MOBILE_CHANGE:` line. `mobile.action_alist`
 adds actions: `{ name = function(data, old, new, target) end }` (raise an
 error to refuse).
@@ -7987,7 +8007,9 @@ Structure and visibility ~
   meta_return_split_line    true      M-RET splits the line (Insert mode);
                                       or { headline, item, default }
   clone_delete_id           false     clones lose their ID (else a new one)
-  odd_levels_only           false     promote / demote by two stars
+  odd_levels_only           false     promote / demote by two stars.
+                                      Capture and refile choose the next
+                                      odd level for children in such files.
   sort_functions            {}        named key functions for sorting (f)
   goto_interface            "outline"  |org-goto|: "outline"|
                                       "outline-path-completion"
@@ -9005,9 +9027,18 @@ API 1.7 added `h:reset_checkboxes()`.
 
 API 1.8 added `api.format_date()` and `api.calendar_date()`.
 
+API 1.9 added `api.save_buffer()`.
+
 Files ~
                                                            *org-api-files*
 api.agenda_files()          Absolute paths of the agenda files.
+api.save_buffer(bufnr, [opts])
+                            Save a loaded, named buffer through Org's write
+                            hooks (0 means the current buffer). Returns true
+                            on success, including when already clean, or
+                            nil and a message on refusal or failure.
+                            Set `opts.interactive` to allow prompts such as
+                            creating a parent directory. Since API 1.9.
 api.load([paths])           Read files: one path returns one file (nil and
                             an error when it can't be read), a list of
                             paths, globs or directories returns a list, and
@@ -9721,6 +9752,10 @@ Differences from Emacs:
 ==============================================================================
 33. DIFFERENCES FROM EMACS                                   *org-differences*
 
+- MobileOrg refuses to move an entry inside itself, even when the mobile
+  client requests it. Emacs org-mobile-edit pastes before cutting and
+  can lose part of the original subtree in this case.
+
 - Display: in indent mode (org-indent-mode) rows that wrap don't get the
   virtual indentation (Emacs sets a wrap-prefix; Neovim has no per-line
   one). In the agenda clock report,
@@ -9893,7 +9928,8 @@ Differences from Emacs:
   but Emacs keeps it in memory and writes it on exit, so the last editor
   to save wins; files are sorted by name where Emacs keeps its hash order.
   The refile cache (`refile.use_cache`) keeps line numbers instead of
-  markers: a target whose headline moved is found again by its text, and
+  markers. A unique ID takes precedence over the heading and outline
+  path. Ambiguous targets are refused.
   C-0 C-c C-w (a count cannot be 0) is `:Org refile_cache_clear` or
   C-u C-u C-u C-c C-w. Agenda archives-mode and view toggles (`va`, `v[`,
   ...) stay on until toggled off.
@@ -12169,6 +12205,9 @@ Events that ended more than `past_days` days ago are not picked up, on
 either side; one that is synced stays synced as it grows older. With
 `todos`, open tasks are always picked up, and done ones unless they were
 closed that long ago. The org files a sync changed are saved (`save`).
+A failed save stops that calendar before recording its new state or
+sending changes. Other calendars can still sync. Correct the write
+error and sync again to retry the save.
 
 `direction = "pull"` only brings the calendar's changes to org: nothing is
 sent or deleted there, the calendar's value wins a conflict, and an entry
@@ -13850,7 +13889,8 @@ and after-save hooks). That covers `:w`, `:w {file}`, `:saveas`, `:wq`,
 `:w >> {file}`, `:{range}w {file}` (the inserted lines of the range are
 left out) and org.nvim's own writes (refile, capture, archive, ...). A
 write that fails, or that another `BufWritePre` autocommand stops, puts
-the text back once the command is over. Autocommands run in the order
+the text back once the command is over, even if a plugin retries the
+write immediately. Autocommands run in the order
 they were defined: a formatter that runs before this extension's
 `BufWritePre` sees the inserted text, and the text is found again after
 it as long as the formatter left it as it was (conform.nvim and LSP
@@ -13888,6 +13928,25 @@ unwritten edits (`:w` them, or `:q!` to drop them). With
 (the source is loaded if it isn't), so every transclusion of it follows,
 like org-transclusion-live-sync; the file is still written by `:w`.
 Elsewhere `<CR>` keeps its meaning.
+
+With `edit = { window = "inline" }` the float opens where the virtual
+lines of the transclusion are drawn, right under its keyword and after
+their border, as wide as the rest of the window: the text becomes
+editable where it is shown. While it is open the virtual lines make way
+for it, keeping their border, for as many screen lines as the float's
+text takes (the whole source, its drawers too), so the text below the
+transclusion moves down instead of being covered; the end of the keyword
+line says what `:w` and `<Esc>` do. When the float doesn't fit under the
+keyword, the keyword is scrolled to the top of the window; what still
+doesn't fit scrolls inside the float. The float follows the keyword as
+its window scrolls (hidden while the keyword is out of view or folded).
+It moves to the center of the editor, and stays there, when that window
+closes, shows another buffer or gets narrower than 20 columns of text,
+or the keyword line is deleted. A transclusion without virtual lines
+(inserted, hidden, `:disable-auto`, or `mode` other than "virtual") and
+a window narrower than 20 columns of text get the centered float from
+the start. `width`, `height` and `border` apply to the centered float
+only.
 
 Actions and keys (in org buffers) ~
   <prefix>ua  transclusion_add            insert the text at point
@@ -13950,8 +14009,9 @@ Options ~
   `debounce`               milliseconds before redrawing (150)
   `export`                 expand keywords on export (true)
   `edit_key`               key editing the transclusion at point ("<CR>")
-  `edit`                   { window = "float" or an Ex command such as
-                         "split", width, height, border, live = false }
+  `edit`                   { window = "float", "inline" or an Ex command
+                         such as "split", width, height, border (of the
+                         centered float), live = false }
   `open_source`            "edit", "split", "vsplit" or "tab" ("split")
 
 Highlights: `OrgTransclusionBorder`, `OrgTransclusionSource`,
@@ -13961,9 +14021,10 @@ Differences from Emacs org-transclusion ~
   - Virtual lines are the default; Emacs always inserts the text.
   - Inserted text keeps its keyword line above it (Emacs hides the
     keyword while the text is shown).
-  - Editing happens in a float written with `:w`; with `edit.live` the
-    source buffer follows as you type, but the float is a copy, not an
-    overlay on the source.
+  - Editing happens in a float written with `:w` (centered, or with
+    `edit.window = "inline"` over the virtual lines where the text is
+    shown); with `edit.live` the source buffer follows as you type, but
+    the float is a copy, not an overlay on the source.
   - Nested keywords are expanded as the text is drawn; Emacs expands them
     when you add them.
   - `:thing-at-point` finds things by brackets, blank lines and

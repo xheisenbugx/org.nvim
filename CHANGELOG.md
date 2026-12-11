@@ -8,6 +8,47 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.11.0] - 2026-12-11
+
+### Features
+
+- **transclusion:** Edit in place of the virtual lines ([#452](https://github.com/xheisenbugx/org.nvim/pull/452))
+
+### Fixes
+
+- **caldav:** Keep the sync baseline when local saves fail ([#453](https://github.com/xheisenbugx/org.nvim/pull/453))
+- **refile:** Track and verify the source before deleting it ([#454](https://github.com/xheisenbugx/org.nvim/pull/454))
+- **write:** Finish failed hooks before a synchronous retry ([#455](https://github.com/xheisenbugx/org.nvim/pull/455))
+- **mobile:** Reject refiling into the source subtree ([#456](https://github.com/xheisenbugx/org.nvim/pull/456))
+- **mobile:** Protect pending captures and reject staging collisions ([#457](https://github.com/xheisenbugx/org.nvim/pull/457))
+- **mobile:** Retain failed archive requests for retry ([#458](https://github.com/xheisenbugx/org.nvim/pull/458))
+- **mobile:** Stop publication when source saves fail ([#459](https://github.com/xheisenbugx/org.nvim/pull/459))
+- **refile:** Leave destinations visible in other tabs unsaved ([#461](https://github.com/xheisenbugx/org.nvim/pull/461))
+- **agenda:** Invalidate disk caches on file identity changes ([#460](https://github.com/xheisenbugx/org.nvim/pull/460))
+- **refile:** Resolve cached copy targets by ID or outline path ([#462](https://github.com/xheisenbugx/org.nvim/pull/462))
+- **outline:** Honor odd destination levels in capture and refile ([#463](https://github.com/xheisenbugx/org.nvim/pull/463))
+- **capture:** Respect blockwise and exclusive Visual selections ([#464](https://github.com/xheisenbugx/org.nvim/pull/464))
+- **date:** Catch up long-overdue hourly repeaters ([#465](https://github.com/xheisenbugx/org.nvim/pull/465))
+
+### Performance
+
+- **bench:** Measure agenda refresh and indexing latency ([#469](https://github.com/xheisenbugx/org.nvim/pull/469))
+
+### Refactors
+
+- **extensions:** Share file operations through org.api ([#471](https://github.com/xheisenbugx/org.nvim/pull/471))
+
+<details><summary>Tests, CI and chores (6)</summary>
+
+- **test(remote):** Detect RPC timeout support on development builds ([#466](https://github.com/xheisenbugx/org.nvim/pull/466))
+- **test(table):** Pin unresolved Calc examples to Org 9.8.13 ([#467](https://github.com/xheisenbugx/org.nvim/pull/467))
+- **test(parity):** Distinguish partial comparisons from complete matches ([#468](https://github.com/xheisenbugx/org.nvim/pull/468))
+- **test(async):** Diagnose interpreter and watcher failures under load ([#470](https://github.com/xheisenbugx/org.nvim/pull/470))
+- **test(babel):** Wait for screen to write the pasted output ([#472](https://github.com/xheisenbugx/org.nvim/pull/472))
+- **test(cli):** Fix clock JSON assertions across minute boundaries ([#473](https://github.com/xheisenbugx/org.nvim/pull/473))
+
+</details>
+
 ## [v3.10.2] - 2026-12-11
 
 ### Fixes
@@ -833,6 +874,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.11.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.10.2...v3.11.0
 [v3.10.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.10.1...v3.10.2
 [v3.10.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.10.0...v3.10.1
 [v3.10.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.9.1...v3.10.0

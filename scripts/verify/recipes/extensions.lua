@@ -10,6 +10,19 @@ local board = {
 
 return {
   {
+    name = "transclusion: deleting the keyword keeps an unsaved inline edit accessible",
+    files = { ["notes.org"] = { "* Notes", "#+transclude: [[file:src.org]]", "Tail" }, ["src.org"] = { "Original" } },
+    open = "notes.org",
+    setup = { extensions = { transclusion = { watch = false, edit = { window = "inline" } } } },
+    steps = {
+      { key = "2G<CR>", expect = { screen = "│ Original", line = "^Original$" } },
+      { key = "A edited<Esc>", expect = { screen = "│ Original edited" } },
+      { key = "<C-w>pdd", expect = { screen = { "╭──", "Original edited" }, no_screen = "#+transclude:" } },
+      { key = "<C-w>p:w<CR>", expect = { file = { "src.org", lines = { "Original edited" } } } },
+      { key = "<Esc>", expect = { screen = "Tail", no_screen = "Original edited" } },
+    },
+  },
+  {
     name = "kanban: a card moved to the next column changes its TODO keyword",
     files = { ["tasks.org"] = board },
     open = "tasks.org",
@@ -116,6 +129,31 @@ return {
     },
   },
   {
+    name = "retrying a failed write keeps transclusions out of the file",
+    files = { ["notes.org"] = { "* Notes", "#+transclude: [[file:src.org]]" }, ["src.org"] = { "Shown only" } },
+    open = "notes.org",
+    setup = { extensions = { transclusion = { mode = "materialized", watch = false } } },
+    steps = {
+      { expect = { buffer = "Shown only" } },
+      {
+        lua = [[
+          local id = vim.api.nvim_create_autocmd("BufWritePre", {buffer=0, command="throw 'stop'"})
+          local ok = pcall(vim.cmd,"silent write")
+          vim.api.nvim_del_autocmd(id)
+          assert(not ok)
+          vim.cmd("silent write")
+        ]],
+        allow_error = true,
+      },
+      {
+        expect = {
+          buffer = "Shown only",
+          file = { "notes.org", lines = { "* Notes", "#+transclude: [[file:src.org]]" } },
+        },
+      },
+    },
+  },
+  {
     name = "present: slides from the headlines, next and quit",
     files = {
       ["talk.org"] = {
@@ -135,6 +173,48 @@ return {
       { key = "p", expect = { screen = "2/3" } },
       { key = "q", expect = { screen = { "#+TITLE: Gardening", "* Soil", "* Seeds" }, no_screen = "2/3" } },
       { note = "the cursor is back on the slide it left", expect = { line = "^%* Soil$" } },
+    },
+  },
+  {
+    name = "vetoed calendar saves retry after reopening",
+    files = { ["calendar.org"] = { "* Inbox" } },
+    open = "calendar.org",
+    width = 220,
+    setup = {
+      extensions = {
+        caldav = {
+          calendars = {
+            { name = "Home", url = "http://dav.test/dav/calendars/me/home/", inbox = "{{dir}}/calendar.org" },
+          },
+          timezone = "UTC",
+          state_dir = "{{dir}}/state",
+        },
+      },
+    },
+    steps = {
+      {
+        note = "a stand-in for the server answers inside the child: nothing goes on the network",
+        lua = [[
+          local file = vim.api.nvim_get_runtime_file("tests/support/caldav_server.lua", false)[1]
+          local srv = dofile(file).new()
+          srv:calendar("home")
+          srv:put("home", "a.ics", table.concat({
+            "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:uid-a", "SUMMARY:Design review",
+            "DTSTART:20261015T150000Z", "DTEND:20261015T160000Z", "LOCATION:Room 4",
+            "ATTENDEE:mailto:ana@example.com", "END:VEVENT", "END:VCALENDAR",
+          }, "\r\n") .. "\r\n")
+          require("org.extensions.caldav.http").transport = srv:transport()
+          _G.__caldav = srv
+        ]],
+      },
+      { lua = [[require("org.write_hooks").register("veto", { pre = function() return false,"save refused" end })]] },
+      { cmd = "Org caldav_sync", expect = { screen = "save refused" } },
+      { expect = { file = { "calendar.org", lines = { "* Inbox" } } } },
+      { lua = [[require("org.write_hooks").unregister("veto"); vim.cmd("edit!")]] },
+      {
+        cmd = "Org caldav_sync",
+        expect = { screen = "1 from the calendar", file = { "calendar.org", "Design review" } },
+      },
     },
   },
   {

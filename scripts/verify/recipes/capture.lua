@@ -27,6 +27,19 @@ return {
     },
   },
   {
+    name = "odd levels in the target file",
+    files = { ["notes.org"] = { "#+STARTUP: odd", "* Notes" } },
+    setup = setup,
+    steps = {
+      { key = "{{global.capture}}n", expect = { mode = "i" } },
+      { type = "Child" },
+      {
+        key = "<Esc>{{capture.finalize}}",
+        expect = { file = { "notes.org", lines = { "#+STARTUP: odd", "* Notes", "*** Child" } } },
+      },
+    },
+  },
+  {
     name = "a note goes under its headline",
     files = { ["notes.org"] = { "* Notes", "* Other" } },
     setup = setup,
@@ -80,6 +93,27 @@ return {
         note = "the text is still in the target buffer, unsaved",
       },
       { expect = { file = { "locked.org", lines = { "* Inbox" } } } },
+    },
+  },
+  {
+    name = "block selection supplies only its columns to capture",
+    files = { ["notes.org"] = { "ABcd", "EFgh" } },
+    open = "notes.org",
+    setup = {
+      capture = {
+        templates = {
+          q = {
+            description = "Quote",
+            template = "* Quote\n%i",
+            target = "{{dir}}/quotes.org",
+            immediate_finish = true,
+          },
+        },
+      },
+    },
+    steps = {
+      { key = "<C-v>jl{{global.capture}}", expect = { screen = "Quote" } },
+      { key = "q", expect = { file = { "quotes.org", lines = { "* Quote", "AB", "EF" } } } },
     },
   },
   {

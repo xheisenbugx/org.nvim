@@ -230,6 +230,48 @@ describe("refile", function()
     eq({ "* A", "** New", "*** C", "c body", "* B", "** b1" }, buf_lines())
   end)
 
+  it("preserves an unrelated task when a destination save moves source rows", function()
+    local dir = setup_files({ "* Keep", "* Move" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    local fired = false
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "OrgFileWritten",
+      once = true,
+      callback = function(ev)
+        if vim.fn.fnamemodify(ev.data.file, ":t") == "b.org" then
+          fired = true
+          vim.api.nvim_buf_set_lines(s, 0, 0, false, { "* New" })
+        end
+      end,
+    })
+    ok(refile.refile({ bufnr = s, lnum = 2 }, { dest = { filename = d, lnum = 1 } }))
+    eq(true, fired)
+    eq({ "* Target", "** Move" }, utils.readfile(d))
+    eq({ "* New", "* Keep" }, buf_lines(s))
+  end)
+
+  it("keeps a source edited by a destination write hook", function()
+    local dir = setup_files({ "* Move", "before", "* Stay" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local b = vim.api.nvim_get_current_buf()
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "OrgFileWritten",
+      once = true,
+      callback = function()
+        vim.api.nvim_buf_set_lines(b, 1, 2, false, { "after" })
+      end,
+    })
+    local moved, err = pcall(
+      refile.move,
+      { bufnr = b, lnum = 1, save_destination = true },
+      { filename = dir .. "/b.org", lnum = 1 }
+    )
+    eq(false, moved)
+    ok(tostring(err):find("source changed", 1, true))
+    eq({ "* Move", "after", "* Stay" }, buf_lines(b))
+  end)
+
   it("refiles to another file, saves it and registers moved IDs", function()
     local dir = setup_files(
       { "* Move me", ":PROPERTIES:", ":ID: moved-1", ":END:", "text", "* Stay" },
@@ -283,6 +325,23 @@ describe("refile", function()
     eq(false, okk)
   end)
 
+  -- org-refile uses org-get-valid-level in the destination.
+  it("respects an odd-only destination", function()
+    local dir = setup_files({ "* Move" }, { "#+STARTUP: odd", "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    ok(refile.refile({ bufnr = s, lnum = 1 }, { dest = { filename = d, lnum = 2 } }))
+    ok(require("org.structure").odd_levels_only(utils.find_buffer(d)))
+    eq({ "#+STARTUP: odd", "* Target", "*** Move" }, utils.readfile(d))
+  end)
+
+  it("chooses the next odd level under an existing even parent", function()
+    local dir = setup_files({ "* Source" }, { "#+STARTUP: odd", "* A", "** B" })
+    local buf = utils.load_buffer(dir .. "/b.org")
+    refile.create_nodes({ filename = dir .. "/b.org", lnum = 3, path = "A/B/", olp = { "A", "B" } }, { "C", "D" })
+    eq({ "#+STARTUP: odd", "* A", "** B", "*** C", "***** D" }, buf_lines(buf))
+  end)
+
   it("refiles a region of subtrees", function()
     local dir = setup_files({ "* A", "** a1", "** a2", "*** a21", "** a3", "* B" }, { "* X" })
     local p = dir .. "/a.org"
@@ -306,6 +365,21 @@ describe("refile", function()
     eq({ "* A", "* B", "** some text", "more" }, buf_lines(buf))
   end)
 
+  it("leaves another tab's pending edits unsaved", function()
+    local dir = setup_files({ "* Move" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    vim.cmd("tabedit " .. vim.fn.fnameescape(d))
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { "private draft" })
+    vim.cmd("tabprevious")
+    ok(refile.refile({ bufnr = s, lnum = 1 }, { dest = { filename = d, lnum = 1 } }))
+    local b = utils.find_buffer(d)
+    vim.cmd("tabnext")
+    vim.cmd("tabclose!")
+    eq({ "* Target" }, utils.readfile(d))
+    eq(true, vim.bo[b].modified)
+  end)
+
   it("copies with a count of 3 and refiles under the clocked task with 2", function()
     local dir = setup_files({ "* Task", "* Note", "* Other" }, { "* X" })
     local p = dir .. "/a.org"
@@ -325,6 +399,35 @@ describe("refile", function()
     eq("** Other", l[#l - 2])
     eq("* Note", l[#l - 1])
     eq("* Other", l[#l])
+  end)
+
+  it("uses IDs to distinguish identical paths and refuses ambiguous cached headings", function()
+    local dir = setup_files({ "* Copy" }, { "* Same", "* Same", ":PROPERTIES:", ":ID: keep-me", ":END:" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    config.opts.refile = { use_cache = true, targets = { { files = d, level = 1 } } }
+    local targets = refile.targets({ bufnr = s })
+    local b = utils.load_buffer(d)
+    vim.api.nvim_buf_set_lines(b, 0, 0, false, { "* Same" })
+    local success, err = pcall(refile.move, { bufnr = s, lnum = 1 }, targets[1])
+    eq(false, success)
+    ok(tostring(err):find("Ambiguous", 1, true))
+    eq({ "* Copy" }, buf_lines(s))
+    ok(refile.refile_copy({ bufnr = s, lnum = 1 }, { dest = targets[2] }))
+    eq("** Copy", buf_lines(b)[7])
+  end)
+
+  it("revalidates the cached target for copies", function()
+    local dir = setup_files({ "* Copy" }, { "* A", "* B" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    config.opts.refile = { use_cache = true, targets = { { files = d, level = 1 } } }
+    local targets = refile.targets({ bufnr = s })
+    eq("* B", targets[2].raw)
+    local b = utils.load_buffer(d)
+    vim.api.nvim_buf_set_lines(b, 0, 0, false, { "* New" })
+    ok(refile.refile_copy({ bufnr = s, lnum = 1 }, { dest = refile.targets({ bufnr = s })[2] }))
+    eq({ "* New", "* A", "* B", "** Copy" }, buf_lines(b))
   end)
 
   it("caches the targets until C-u C-u C-u C-c C-w (org-refile-use-cache)", function()

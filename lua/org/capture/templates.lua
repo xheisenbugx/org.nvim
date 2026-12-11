@@ -169,13 +169,13 @@ local function visual_selection()
   if mode ~= "v" and mode ~= "V" and mode ~= "\22" then
     return nil
   end
-  local srow, scol, erow, ecol = utils.visual_range()
+  -- Read the region before leaving Visual mode. Neovim handles virtual
+  -- columns, tabs, wide characters and the direction of the selection.
+  local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), {
+    type = mode,
+    exclusive = vim.o.selection == "exclusive",
+  })
   utils.exit_visual()
-  local lines = vim.api.nvim_buf_get_lines(0, srow - 1, erow, false)
-  if mode == "v" and #lines > 0 then
-    lines[#lines] = lines[#lines]:sub(1, utils.char_end(lines[#lines], ecol))
-    lines[1] = lines[1]:sub(scol)
-  end
   return table.concat(lines, "\n")
 end
 

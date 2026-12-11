@@ -71,6 +71,33 @@ describe("org-mobile", function()
     eq("7707d6ae4e027c70eea2a935c2296f21", mobile.md5(string.rep("a", 1000000)))
   end)
 
+  it("does not report success after a source write is vetoed", function()
+    dir = setup({ ["a.org"] = { "* Original" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    vim.api.nvim_buf_set_lines(b, 0, -1, false, { "* Updated" })
+    local hooks = require("org.write_hooks")
+    hooks.register("review", {
+      pre = function(n)
+        if b == n then
+          return false, "write refused"
+        end
+      end,
+    })
+    local result = mobile.push()
+    hooks.unregister("review")
+    eq(false, result)
+  end)
+
+  it("stops before publishing the agenda when a new ID cannot be saved", function()
+    dir = setup({ ["a.org"] = { "* TODO New task" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    vim.bo[b].readonly = true
+    eq(false, mobile.push())
+    ok(vim.bo[b].modified)
+    eq(0, vim.fn.filereadable(dir .. "/stage/agendas.org"))
+    eq(0, vim.fn.filereadable(dir .. "/stage/checksums.dat"))
+  end)
+
   it("pushes the files, index.org, agendas.org and checksums.dat", function()
     dir = setup({
       ["a.org"] = {
@@ -145,6 +172,32 @@ describe("org-mobile", function()
     eq({ "* Project", "** TODO Sub: task/x" }, utils.readfile(dir .. "/org/a.org"))
     local text = read(dir .. "/stage/agendas.org")
     ok(text:find(":ORIGINAL_ID: olp:a.org:Project/Sub%3A task%2Fx\n", 1, true), text)
+  end)
+
+  it("keeps incoming mobile captures even if an agenda file has the reserved name", function()
+    dir = setup({ ["a.org"] = { "* Normal" }, ["mobileorg.org"] = { "* Local" } })
+    config.opts.mobile.files = { "mobileorg.org" }
+    local stage = dir .. "/stage/mobileorg.org"
+    utils.writefile(stage, { "* Incoming" })
+    eq(false, mobile.push())
+    eq({ "* Incoming" }, vim.fn.readfile(stage))
+  end)
+
+  it("rejects a pull whose inbox is the staged capture file", function()
+    dir = setup({ ["a.org"] = { "* Normal" } })
+    local stage = dir .. "/stage/mobileorg.org"
+    config.opts.mobile.inbox_for_pull = stage
+    utils.writefile(stage, { "* Incoming" })
+    mobile.pull()
+    eq({ "* Incoming" }, vim.fn.readfile(stage))
+  end)
+
+  it("rejects duplicate staged names before overwriting any output", function()
+    dir = setup({ ["a.org"] = { "* Local" } })
+    utils.writefile(dir .. "/a.org", { "* External" })
+    config.opts.mobile.files = { "a.org", dir .. "/a.org" }
+    eq(false, mobile.push())
+    eq(0, vim.fn.filereadable(dir .. "/stage/a.org"))
   end)
 
   it("lists the staged files relative to org_directory", function()
@@ -341,6 +394,23 @@ describe("org-mobile", function()
     eq(nil, mobile.pull())
   end)
 
+  it("refuses moving an entry into a descendant", function()
+    dir = setup({ ["a.org"] = { "* Task", "** A", "** B", "* Keep" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    local initial = buf_lines(b)
+    local moved = pcall(mobile.edit, "refile", nil, "olp:a.org:Task/A", { bufnr = b, lnum = 1 })
+    eq(initial, buf_lines(b))
+    eq(false, moved)
+  end)
+
+  it("refiles to a file without leaving a placeholder", function()
+    dir = setup({ ["a.org"] = { "* Move", "* Keep" }, ["b.org"] = { "* Other" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    ok(mobile.edit("refile", nil, "olp:b.org", { bufnr = b, lnum = 1 }))
+    eq({ "* Keep" }, buf_lines(b))
+    eq({ "* Other", "* Move" }, buf_lines(buffer_of(dir .. "/org/b.org")))
+  end)
+
   it("forces mobile changes of the listed kinds (org-mobile-force-mobile-change)", function()
     dir = setup({ ["a.org"] = { "* TODO Task :x:", ":PROPERTIES:", ":ID: t1", ":END:" } })
     local bufnr = buffer_of(dir .. "/org/a.org")
@@ -359,6 +429,32 @@ describe("org-mobile", function()
     eq("* TODO New title :a:b:", buf_lines(bufnr)[1])
     ok(mobile.bodies_same("  a \n\n b\n", "a\nb"))
     ok(mobile.tags_same({ "a", "b" }, { "b", "a" }))
+  end)
+
+  it("uses the configured archive command for DONEARCHIVE", function()
+    dir = setup({ ["a.org"] = { "* TODO Task" } }, { archive_default_command = "set_tag" })
+    local b = utils.load_buffer(dir .. "/org/a.org")
+    ok(mobile.edit("todo", "TODO", "DONEARCHIVE", { bufnr = b, lnum = 1 }))
+    ok(buf_lines(b)[1]:match("^%* DONE Task%s+:ARCHIVE:"))
+  end)
+
+  it("keeps an archive request when the archive write fails", function()
+    dir = setup({ ["a.org"] = { "* Task", "* Keep" } })
+    utils.writefile(dir .. "/stage/mobileorg.org", { "* F(edit:archive) [[olp:a.org:Task][Task]]" })
+    local hooks = require("org.write_hooks")
+    local refused = false
+    hooks.register("review", {
+      pre = function(b)
+        if vim.api.nvim_buf_get_name(b):match("_archive$") then
+          refused = true
+          return false, "write refused"
+        end
+      end,
+    })
+    local counts = mobile.pull()
+    hooks.unregister("review")
+    eq(true, refused)
+    eq({ 1, true }, { counts.errors, read(dir .. "/org/from-mobile.org"):find("F(edit:archive)", 1, true) ~= nil })
   end)
 
   it("shows and removes the flagging note from the FLAGGED agenda", function()

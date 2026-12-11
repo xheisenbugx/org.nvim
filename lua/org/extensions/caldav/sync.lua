@@ -237,6 +237,15 @@ local function reconcile(c, st, all, remote, ctx, res, run, paths)
   ---@type table<string, integer> UID -> the buffer its entry is in
   local where = {}
   local touched = {}
+  -- A retry can see the previous pull already in memory. Even if no
+  -- field changes this time, save it before committing the new baseline.
+  for _, b in ipairs(bufs) do
+    if not vim.bo[b].modified then
+      vim.b[b].org_caldav_save_pending = nil
+    elseif vim.b[b].org_caldav_save_pending then
+      touched[b] = true
+    end
+  end
   local dup = {}
   ---@type { bufnr: integer, line: integer, uid: string|nil, kind: "VEVENT"|"VTODO" }[]
   local candidates = {}
@@ -622,11 +631,23 @@ local function reconcile(c, st, all, remote, ctx, res, run, paths)
 
   if e.opts().save then
     -- (the sync's own saves start no sync on save)
-    M.saving = true
+    local errors = {}
     for b in pairs(touched) do
-      utils().try("caldav: save", utils().save_buffer_or_warn, b)
+      local name = vim.api.nvim_buf_get_name(b)
+      M.saving = true
+      local ok, saved, err = pcall(utils().save_buffer, b)
+      M.saving = false
+      if vim.api.nvim_buf_is_valid(b) then
+        vim.b[b].org_caldav_save_pending = not (ok and saved) or nil
+      end
+      if not ok or not saved then
+        errors[#errors + 1] = ("could not save %s: %s"):format(name, tostring(ok and err or saved))
+      end
     end
-    M.saving = false
+    if #errors > 0 then
+      -- sync_calendar must not persist st or send this plan to the server.
+      return nil, table.concat(errors, "\n")
+    end
   end
   return plan, nil
 end

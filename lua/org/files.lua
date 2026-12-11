@@ -9,7 +9,7 @@ local utils = require("org.utils")
 
 local M = {}
 
-local disk_cache = {} -- path -> { mtime, size, file, todo_spec }
+local disk_cache = {} -- path -> { stat, file, todo_spec }
 local buf_cache = {} -- bufnr -> { tick, name, cwd, file, todo_spec }
 
 -- autocmd pattern -> its regex (false: none), per 'fileignorecase'
@@ -131,9 +131,7 @@ local function cached(path, st)
   local c = disk_cache[path]
   if
     c
-    -- the size too: a rewrite can keep the mtime on coarse file systems
-    and c.mtime == st.mtime.sec * 1e9 + st.mtime.nsec
-    and c.size == st.size
+    and utils.same_stat(c.stat, st)
     and c.todo_spec == require("org.config").opts.todo_keywords
     and require("org.keywords").dependencies_valid(c.file.setup_dependencies)
   then
@@ -146,15 +144,13 @@ end
 ---@param st uv.fs_stat.result
 ---@param file org.File
 local function store(path, st, file)
-  local mtime, size = st.mtime.sec * 1e9 + st.mtime.nsec, st.size
   local c = disk_cache[path]
   disk_cache[path] = {
-    mtime = mtime,
-    size = size,
+    stat = st,
     file = file,
     todo_spec = require("org.config").opts.todo_keywords,
   }
-  if not c or c.mtime ~= mtime or c.size ~= size then
+  if not c or not utils.same_stat(c.stat, st) then
     loaded(file.filename, nil, "disk")
   end
 end

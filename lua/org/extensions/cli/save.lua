@@ -128,7 +128,7 @@ function M.save_all(flags)
     hooks.run_post(run, false)
   end
   for _, b in ipairs(bufs) do
-    local ok, e = utils.save_buffer(b)
+    local ok, e = require("org.api").save_buffer(b)
     if not ok then
       failed(b, e)
     end

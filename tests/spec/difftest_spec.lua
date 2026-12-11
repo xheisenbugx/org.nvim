@@ -22,6 +22,9 @@ local function fake_pool(broken)
       if vim.tbl_contains(vim.fn.readfile(input), "MARKER") then
         s = s .. "EXTRA\n"
       end
+      if broken and broken.partial then
+        s = s:gsub("(=== [^\n]+\n)[^=]*", "%1!error broken\n", 1)
+      end
       if broken and vim.tbl_contains(broken, oracle) then
         s = "!error broken\n"
       end
@@ -252,6 +255,13 @@ describe("difftest", function()
     eq({ "2 todo 12: !error boom", "3 demote 1: skipped after 2 todo 12" }, res.skipped)
     eq(1, #res.hunks)
     eq({ "a" }, res.hunks[1].emacs)
+  end)
+
+  it("does not count a partially compared agenda as a full match", function()
+    local res = run({ count = 1, oracles = { "agenda" } }, { partial = true })
+    eq(1, res.stats.emacs_partial)
+    eq(0, res.stats.same)
+    eq(0, #res.failures)
   end)
 
   it("fails as an infrastructure problem when Emacs keeps raising errors", function()

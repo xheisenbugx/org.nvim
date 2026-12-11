@@ -274,6 +274,115 @@ describe("screen snapshot", function()
     screen:expect("tutor_next_lesson")
   end)
 
+  it("a transclusion edited inline, over its virtual lines", function()
+    new({ extensions = { transclusion = { watch = false, edit = { window = "inline" } } } }, 80, 12)
+    local path = screen:org({
+      "* Transclusion example",
+      "#+transclude: [[file:habits.org::*Read]] :level 2",
+      "* Below",
+      "Text below.",
+    })
+    screen:lua(
+      [[
+      local dir = ...
+      vim.fn.writefile({
+        "* TODO Read                                                         :phd:",
+        "SCHEDULED: <2026-12-11 Fri .+1d/3d>",
+        ":PROPERTIES:",
+        ":STYLE:    habit",
+        ":EFFORT:   1:00",
+        ":END:",
+      }, dir .. "/habits.org")
+      vim.wo.number = true
+      vim.cmd("edit!")
+    ]],
+      vim.fn.fnamemodify(path, ":h")
+    )
+    screen:input("2G<CR>")
+    screen:expect("transclusion_edit_inline")
+  end)
+
+  it("a transclusion edited inline starts at the column of its virtual text, whatever the gutter", function()
+    local inline = { watch = false, edit = { window = "inline" } }
+    -- each setup, with the window options tried under it
+    local cases = {
+      {
+        "default border",
+        { extensions = { transclusion = inline } },
+        {
+          "",
+          "number",
+          "relativenumber numberwidth=7",
+          "signcolumn=yes:2",
+          "foldcolumn=3",
+          "number statuscolumn=%18l\\ \\ ",
+          "number signcolumn=yes:1 foldcolumn=2",
+        },
+      },
+      {
+        "no border",
+        { extensions = { transclusion = vim.tbl_extend("force", inline, { border = "" }) } },
+        { "number" },
+      },
+      {
+        "a wider border",
+        { extensions = { transclusion = vim.tbl_extend("force", inline, { border = "┃   " }) } },
+        { "number" },
+      },
+      { "org-indent mode", { ui = { indent_mode = true }, extensions = { transclusion = inline } }, { "number" } },
+    }
+    -- 0-based screen column of the first cell of `needle` on 1-based screen row `row`
+    local function col_of(row, needle)
+      screen:snapshot()
+      local cells = screen.grid[row]
+      for c = 1, #cells - #needle + 1 do
+        local t = {}
+        for k = c, c + #needle - 1 do
+          t[#t + 1] = cells[k][1]
+        end
+        if table.concat(t) == needle then
+          return c - 1
+        end
+      end
+      return -1
+    end
+    for _, case in ipairs(cases) do
+      new(case[2], 80, 12)
+      -- a flush keyword (screen row 3) and an indented one (row 6), each
+      -- with two virtual lines below it
+      local path = screen:org({
+        "* Notes",
+        "** Sub",
+        "#+transclude: [[file:habits.org::*Read]] :level 2",
+        "  #+transclude: [[file:habits.org::*Read]] :level 2",
+        "* Below",
+      })
+      screen:lua(
+        [[
+        vim.fn.writefile({ "* TODO Read", "SCHEDULED: <2026-12-11 Fri>" }, ... .. "/habits.org")
+        vim.cmd("edit!")
+      ]],
+        vim.fn.fnamemodify(path, ":h")
+      )
+      for _, wo in ipairs(case[3]) do
+        screen:cmd("set number& relativenumber& numberwidth& signcolumn& foldcolumn& statuscolumn&")
+        if wo ~= "" then
+          screen:cmd("setlocal " .. wo)
+        end
+        for _, kw in ipairs({ { lnum = 3, row = 3 }, { lnum = 4, row = 6 } }) do
+          local where = string.format("%s, %q, keyword on line %d", case[1], wo, kw.lnum)
+          local virtual = col_of(kw.row + 1, "**")
+          ok(virtual > 0, where)
+          screen:input(kw.lnum .. "G<CR>")
+          eq(virtual, col_of(kw.row + 1, "* T"), where)
+          screen:input("<Esc>")
+        end
+      end
+      screen:close()
+      screen = nil
+    end
+  end)
+
   it("tables", function()
     new()
     screen:org({

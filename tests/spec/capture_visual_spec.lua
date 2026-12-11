@@ -23,14 +23,14 @@ describe("capture from Visual mode", function()
   end
 
   -- select the second line with V, press `keys`, choose the template
-  local function capture_line(screen, keys, file)
+  local function capture_line(screen, keys, file, selection, text)
     if file then
       screen:lua("local f, l = ...; vim.fn.writefile(l, f); vim.cmd.edit(f)", file, { "one", "two words", "three" })
     else
-      screen:org({ "* Notes", "two words", "three" })
+      screen:org({ "* Notes", text or "two words", "three" })
     end
     screen:lua("vim.api.nvim_win_set_cursor(0, { 2, 0 })")
-    screen:input("V" .. keys)
+    screen:input((selection or "V") .. keys)
     -- type the template key once the menu is up (a key typed earlier is
     -- run when Visual mode ends: fix/visual-typeahead)
     ok(
@@ -69,6 +69,37 @@ describe("capture from Visual mode", function()
       eq("n", st.mode)
     end)
   end
+
+  it("uses just the selected columns of a Visual block", function()
+    local screen = start()
+    local st = capture_line(screen, "<Space>oc", nil, "<C-v>jl")
+    screen:close()
+    eq({ "* Q", "tw", "th" }, st.capture)
+  end)
+
+  it("respects exclusive character selections", function()
+    local screen = start()
+    screen:lua("vim.o.selection='exclusive'")
+    local st = capture_line(screen, "<Space>oc", nil, "v2l")
+    screen:close()
+    eq({ "* Q", "tw" }, st.capture)
+  end)
+
+  it("preserves tabs, wide characters and combining marks in reverse selections", function()
+    local screen = start()
+    screen:lua([[
+      local capture = require("org.capture")
+      local start_capture = capture.capture
+      capture.capture = function(tpl, opts)
+        vim.g.selected_text = opts.initial
+        return start_capture(tpl, opts)
+      end
+    ]])
+    capture_line(screen, "<Space>oc", nil, "3lv2h", "a界é\tz")
+    local initial = screen:lua("return vim.g.selected_text")
+    screen:close()
+    eq("界é\t", initial)
+  end)
 
   it("works in a buffer that is not org", function()
     local screen = start()

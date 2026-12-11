@@ -441,6 +441,12 @@ function M.check_files(h)
     local mdir = utils.expand(mobile.directory)
     if utils.is_dir(mdir) then
       h.ok("mobile.directory: " .. tilde(mdir))
+      if require("org.mobile").inbox_collision() then
+        h.warn(
+          "mobile.inbox_for_pull points at the staged capture file",
+          { "Choose a separate inbox; see :h org-mobile" }
+        )
+      end
     else
       h.warn("mobile.directory does not exist: " .. mdir, { "mkdir -p " .. mdir, "see :h org-mobile" })
     end

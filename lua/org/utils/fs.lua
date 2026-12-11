@@ -77,6 +77,19 @@ function M.home()
   return (home:gsub("\\", "/"))
 end
 
+---@param a uv.fs_stat.result
+---@param b uv.fs_stat.result
+---@return boolean
+function M.same_stat(a, b)
+  return a.size == b.size
+    and a.dev == b.dev
+    and a.ino == b.ino
+    and a.mtime.sec == b.mtime.sec
+    and a.mtime.nsec == b.mtime.nsec
+    and a.ctime.sec == b.ctime.sec
+    and a.ctime.nsec == b.ctime.nsec
+end
+
 --- The canonical path of an existing `path` (symlinks resolved) with
 --- forward slashes, or nil. vim.uv.fs_realpath gives backslashes on
 --- Windows, which don't compare with the normalized paths used elsewhere.

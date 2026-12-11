@@ -13,6 +13,21 @@ local setup = { agenda_files = { "{{dir}}/todo.org" } }
 
 return {
   {
+    name = "external replacement with unchanged size and mtime",
+    files = { ["tasks.org"] = { "* TODO First" }, ["next.org"] = { "* TODO Other" } },
+    setup = { agenda_files = { "{{dir}}/tasks.org" }, agenda = { index = { watch = false, background = false } } },
+    steps = {
+      {
+        lua = [[for _,name in ipairs({"tasks.org","next.org"}) do
+        assert(vim.uv.fs_utime((...).."/"..name,1700000000,1700000000))
+      end]],
+      },
+      { key = "{{global.agenda}}t", expect = { screen = "TODO First" } },
+      { lua = [[assert(vim.uv.fs_rename((...).."/next.org",(...).."/tasks.org"))]] },
+      { key = "{{agenda.redo}}", expect = { screen = "TODO Other", no_screen = "TODO First" } },
+    },
+  },
+  {
     name = "week agenda lists scheduled, deadline and timestamp entries",
     files = { ["todo.org"] = todo },
     open = "todo.org",
