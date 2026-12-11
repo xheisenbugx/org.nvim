@@ -169,7 +169,7 @@ local function place_entry(bufnr, loc, tpl, lines, pos_line, pos_col)
     at = pos_col == 0 and pos_line - 1 or pos_line
   elseif loc.target_entry_p then
     local hl = assert(file:headline_at(pos_line)) -- pos_line is the target entry's heading
-    level = hl.level + 1
+    level = hl.level + require("org.structure").level_increment(bufnr)
     at = tpl.prepend and hl.body_end or hl.end_line
   elseif tpl.prepend then
     at = file.headlines[1] and file.preamble_end or #file.lines

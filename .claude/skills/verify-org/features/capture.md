@@ -47,6 +47,7 @@ opens in a capture window, in Insert mode where `%?` is.
   day headlines first.
 - Finalizing saves the target file: check it with `expect.file`, which
   reads the disk, not the buffer.
+- An odd-level target inserts a child under a one-star heading with three stars.
 - Templates that prompt (`%^{Prompt}`, `%^g`) open an input line; type the
   answer and `<CR>` as separate steps.
 - An `immediate_finish` capture whose target can't be saved (a read-only

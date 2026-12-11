@@ -179,6 +179,17 @@ return {
     },
   },
   {
+    name = "odd level refile",
+    files = { ["tasks.org"] = { "#+STARTUP: odd", "* Inbox", "* Move" } },
+    open = "tasks.org",
+    steps = {
+      { at = "Move" },
+      { key = "{{org.refile}}", expect = { screen = "1: Inbox" } },
+      { type = "1" },
+      { key = "<CR>", expect = { buffer = "^%*%*%* Move$" } },
+    },
+  },
+  {
     name = "archive to the Archive sibling",
     files = { ["tasks.org"] = tasks },
     open = "tasks.org",

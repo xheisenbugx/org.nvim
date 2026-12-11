@@ -7987,7 +7987,9 @@ Structure and visibility ~
   meta_return_split_line    true      M-RET splits the line (Insert mode);
                                       or { headline, item, default }
   clone_delete_id           false     clones lose their ID (else a new one)
-  odd_levels_only           false     promote / demote by two stars
+  odd_levels_only           false     promote / demote by two stars.
+                                      Capture and refile also use two stars
+                                      per child in an odd-level target.
   sort_functions            {}        named key functions for sorting (f)
   goto_interface            "outline"  |org-goto|: "outline"|
                                       "outline-path-completion"

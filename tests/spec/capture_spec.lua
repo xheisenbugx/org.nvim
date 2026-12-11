@@ -680,6 +680,16 @@ describe("capture targets", function()
     eq({ "", "* Journal 2026", "** Week", "*** F" }, file_lines(p4))
   end)
 
+  -- org-capture-place-entry uses org-get-valid-level.
+  it("honors odd-only when capturing a child", function()
+    local path = vim.fn.tempname() .. ".org"
+    vim.fn.writefile({ "#+STARTUP: odd", "* Target" }, path)
+    require("org.utils").run(function()
+      require("org.capture").capture({ target = path, headline = "Target", template = "* New", immediate_finish = true })
+    end)
+    eq({ "#+STARTUP: odd", "* Target", "*** New" }, vim.fn.readfile(path))
+  end)
+
   it("captures under an entry with an ID", function()
     local p = tmpfile({ "* A", "* B", ":PROPERTIES:", ":ID: cap-id-1", ":END:", "** Old", "* C" })
     base_setup({ agenda_files = { p } })

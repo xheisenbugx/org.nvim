@@ -73,3 +73,4 @@ cancels):` below. Type the number, then `<CR>`.
   CLOSED or logbook lines; `refile.log` adds "Refiled on".
 - `{{org.toggle_archive_tag}}` folds the subtree and it stays folded after
   untagging (the `...` stays on the headline).
+- A destination with #+STARTUP: odd uses three stars for a child of a top-level heading.

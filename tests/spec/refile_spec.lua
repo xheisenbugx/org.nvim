@@ -283,6 +283,16 @@ describe("refile", function()
     eq(false, okk)
   end)
 
+  -- org-refile uses org-get-valid-level in the destination.
+  it("respects an odd-only destination", function()
+    local dir = setup_files({ "* Move" }, { "#+STARTUP: odd", "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    ok(refile.refile({ bufnr = s, lnum = 1 }, { dest = { filename = d, lnum = 2 } }))
+    ok(require("org.structure").odd_levels_only(utils.find_buffer(d)))
+    eq({ "#+STARTUP: odd", "* Target", "*** Move" }, utils.readfile(d))
+  end)
+
   it("refiles a region of subtrees", function()
     local dir = setup_files({ "* A", "** a1", "** a2", "*** a21", "** a3", "* B" }, { "* X" })
     local p = dir .. "/a.org"
