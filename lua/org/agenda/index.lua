@@ -240,6 +240,8 @@ local same_stat = utils.same_stat
 local function entry_matches(e, st)
   return type(e) == "table"
     and e.s == st.size
+    and e.dev == st.dev
+    and e.ino == st.ino
     and e.ms == st.mtime.sec
     and e.mn == st.mtime.nsec
     and e.cs == st.ctime.sec
@@ -388,6 +390,8 @@ local function store(path, st, file, blob)
     cs = st.ctime.sec,
     cn = st.ctime.nsec,
     s = st.size,
+    dev = st.dev,
+    ino = st.ino,
     n = #file.lines,
     k = todo_signature(file),
     t = os.time(),
