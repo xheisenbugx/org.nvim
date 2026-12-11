@@ -434,6 +434,7 @@ describe("site", function()
       has(index, 'id="search"')
       has(index:match('data%-bookmarks="([^"]+)"'), "-a-quick-tour")
       local css = table.concat(vim.fn.readfile(out .. "/assets/home.css"), "\n")
+      css = css .. table.concat(vim.fn.readfile(out .. "/assets/site.css"), "\n")
       for asset in css:gmatch('url%("([^"]+)"%)') do
         ok(vim.uv.fs_stat(out .. "/assets/" .. asset), asset)
       end
@@ -448,12 +449,28 @@ describe("site", function()
       has(overview, "https://raw.githubusercontent.com/xheisenbugx/org.nvim/media/hero.gif")
       has(overview, 'class="sidebar"')
       has(table.concat(vim.fn.readfile(out .. "/search-index.js")), "readme.html#-a-quick-tour")
+      for _, path in ipairs({
+        "guide.html",
+        "manual/index.html",
+        "examples/tutorial.html",
+        "parity/index.html",
+        "extensions.html",
+        "playground.html",
+      }) do
+        local page = table.concat(vim.fn.readfile(out .. "/" .. path), "\n")
+        has(page, 'class="shortcuts"')
+        has(page, "assets/asterisk.svg")
+        has(page, 'class="icon theme"')
+      end
+      local tutorial = table.concat(vim.fn.readfile(out .. "/examples/tutorial.html"), "\n")
+      has(tutorial, '<details id="table-of-contents"><summary>Table of Contents</summary>')
       -- Lua blocks are highlighted with Neovim's tree-sitter parser
       local install = table.concat(vim.fn.readfile(out .. "/manual/org-installation.html"), "\n")
       has(install, '<code class="language-lua"><span class="h-')
       -- the playground: a player per tutor lesson, linked from the homepage
       local pg = table.concat(vim.fn.readfile(out .. "/playground.html"), "\n")
       has(pg, 'data-src="playground/basics.js"')
+      has(pg, 'href="#lesson-basics"')
       has(
         pg,
         '<div class="pg-player" role="region" tabindex="0" aria-label="Recording of the basics lesson" data-title="basics.org">'

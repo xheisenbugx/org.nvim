@@ -259,7 +259,7 @@ Tutor                                                *org-tutor* *:Org-tutor*
     The playground of the website, https://org-nvim.com/playground.html,
     plays a recording of each lesson done exercise by exercise, with the
     default keys and captions, and a follow-along mode where you press
-    the keys yourself.
+    the keys yourself. "Start with the basics" opens the first lesson.
 
     `ui.tutor_marks` sets the marks (default `{ done = "✓", todo = "✗" }`),
     and the highlight groups `OrgTutorDone`, `OrgTutorTodo` and

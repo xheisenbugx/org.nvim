@@ -38,7 +38,7 @@ local GITHUB = "https://github.com/" .. REPO
 -- the ref links to repository files point at: releases deploy from main
 local REF = vim.env.ORG_SITE_REF or "main"
 local NVIM_HELP = "https://neovim.io/doc/user/helptag.html?tag="
-local LOGO = "https://raw.githubusercontent.com/" .. REPO .. "/media/logo.png"
+local LOGO = "assets/asterisk.svg"
 
 --- Stop the build: the output directory can't be used.
 local function refuse(why)
@@ -694,6 +694,13 @@ for _, abs in ipairs(example_files) do
     end
     return tag
   end)
+  -- A long outline (the tutorial alone has over a hundred headings) should
+  -- not push the first example several screens down.
+  body = body:gsub(
+    '<div id="table%-of%-contents" role="doc%-toc">%s*<h2>(.-)</h2>%s*(<div id="text%-table%-of%-contents".-</div>)%s*</div>',
+    '<details id="table-of-contents"><summary>%1</summary>%2</details>',
+    1
+  )
   -- the h1 and the search entries
   body = "<h1>" .. html.escape(title) .. "</h1>\n" .. body
   add_search(title, path, "Examples", "page")
@@ -927,10 +934,10 @@ local function nav_html(page)
   end
   local out = {
     "<ul>",
-    item(by_path["index.html"], "Home"),
+    item(by_path["index.html"], "Home", "compact-link"),
     item(by_path["readme.html"]),
-    item(by_path["guide.html"], "Guide"),
-    item(by_path["playground.html"], "Playground"),
+    item(by_path["guide.html"], "Guide", "compact-link"),
+    item(by_path["playground.html"], "Playground", "compact-link"),
   }
   local function group(title, key, filter)
     local open = page.group == key and " open" or ""
@@ -948,7 +955,7 @@ local function nav_html(page)
   if by_path["extensions.html"] then
     out[#out + 1] = item(by_path["extensions.html"])
   end
-  out[#out + 1] = '<li><a href="' .. GITHUB .. '">GitHub</a></li>'
+  out[#out + 1] = '<li class="compact-link"><a href="' .. GITHUB .. '">GitHub</a></li>'
   out[#out + 1] = '<li><a href="' .. GITHUB .. '/releases">Releases</a></li>'
   out[#out + 1] = "</ul>"
   return table.concat(out, "\n")
@@ -987,10 +994,8 @@ local ICONS = {
   menu = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>',
 }
 
-local function search_box(placeholder)
-  return '<div class="search" role="search"><input id="search" type="search" placeholder="'
-    .. placeholder
-    .. '" '
+local function search_box()
+  return '<div class="search" role="search"><input id="search" type="search" placeholder="Search /" '
     .. 'autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="search-results">'
     .. '<ul id="search-results" role="listbox" hidden></ul></div>'
 end
@@ -1000,7 +1005,7 @@ local function page_body(page, r)
     return (
       page.body:gsub("{{(%w+)}}", {
         github = GITHUB,
-        search = search_box("Search /"),
+        search = search_box(),
         bookmarks = table.concat(readme_anchors, " "),
       })
     )
@@ -1010,12 +1015,13 @@ local function page_body(page, r)
     '<button class="icon menu" type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">'
       .. ICONS.menu
       .. "</button>",
-    '<a class="brand" href="'
-      .. r
-      .. 'index.html"><img src="'
-      .. LOGO
-      .. '" alt="" width="28" height="28">org.nvim</a>',
-    search_box("Search the docs  ( / )"),
+    '<a class="brand" href="' .. r .. 'index.html"><img src="' .. r .. LOGO .. '" alt="">org.nvim</a>',
+    '<nav class="shortcuts" aria-label="Documentation">',
+    '<a href="' .. r .. 'guide.html">Guide</a>',
+    '<a href="' .. r .. 'playground.html">Playground</a>',
+    '<a href="' .. r .. 'manual/index.html">Manual</a>',
+    "</nav>",
+    search_box(),
     '<button class="icon theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">'
       .. ICONS.theme
       .. "</button>",
@@ -1025,6 +1031,9 @@ local function page_body(page, r)
     '<nav class="sidebar" id="sidebar" aria-label="Site">' .. nav_html(page) .. "</nav>",
     '<main id="content" class="content ' .. page.group .. '">',
     "<article>",
+    page.group ~= "playground" and ('<p class="section-name">' .. html.escape(
+      page.group == "readme" and page.title or page.group
+    ) .. "</p>") or "",
     page.body,
     "</article>",
     pager(page),
@@ -1046,7 +1055,7 @@ local function render_page(page)
       .. (page.path == "index.html" and "org.nvim: Emacs Org mode for Neovim" or (html.escape(page.title) .. " · org.nvim"))
       .. "</title>",
     '<meta name="description" content="org.nvim: Emacs Org mode for Neovim, in pure Lua.">',
-    '<link rel="icon" href="' .. LOGO .. '">',
+    '<link rel="icon" href="' .. r .. LOGO .. '">',
     '<link rel="stylesheet" href="' .. r .. 'assets/site.css">',
     page.group == "home" and '<link rel="stylesheet" href="assets/home.css">' or "",
     "<script>try{var t=localStorage.getItem('org-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>",

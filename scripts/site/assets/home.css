@@ -1,11 +1,5 @@
 /* The homepage has its own palette. The manual and search results keep the
    reader's selected theme. Inter Latin and Phosphor Bold are served locally. */
-@font-face {
-  font-family: Inter;
-  src: url("inter-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
 body {
   background: #d3cefd;
   color: #07060b;
@@ -13,7 +7,6 @@ body {
 }
 .landing {
   --purple: #5715a6;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --rule: clamp(2px, 0.2vw, 3px) solid currentColor;
   width: min(94%, 90rem);
   margin: auto;
