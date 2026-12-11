@@ -54,6 +54,7 @@ cancels):` below. Type the number, then `<CR>`.
   `refile = { targets = { { files = "{{dir}}/projects.org", max_level = 1 } } }`
   in the scenario's `setup`. Headings of other files are labelled
   `Garden (projects.org)`.
+- The source range follows insertions by an OrgFileWritten listener. Save the source before checking both files.
 - Every message names the subtree's title (`Refiled "Call the plumber"
   to Kitchen`), so `no_screen = "Call the plumber"` fails after a
   successful refile. Match the headline with its stars and keyword.
