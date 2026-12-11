@@ -45,13 +45,17 @@
 ---@field open_source? "edit"|"split"|"vsplit"|"tab"
 
 ---@class org.Config.Extensions.Transclusion.Edit
----`"float"` (default) or an Ex command opening a window, e.g. `"split"`.
----@field window? string
----Columns, or a fraction of the screen (default: `0.8`).
+---`"float"` (default), `"inline"` (a float over the virtual lines of the
+---transclusion, centered when it has no virtual lines or no room for the
+---float) or an Ex command opening a window, e.g. `"split"`.
+---@field window? "float"|"inline"|string
+---Width of the centered float: columns, or a fraction of the screen
+---(default: `0.8`).
 ---@field width? number
----Most lines, or a fraction of the screen (default: `0.7`).
+---Height of the centered float: most lines, or a fraction of the screen
+---(default: `0.7`).
 ---@field height? number
----Float border (default: `"rounded"`).
+---Border of the centered float (default: `"rounded"`).
 ---@field border? string|string[]
 ---Put the text into the source buffer as you type, so every transclusion
 ---of it follows (org-transclusion-live-sync); `:w` still writes the file

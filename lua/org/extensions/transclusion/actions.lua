@@ -251,8 +251,9 @@ function M.toggle()
   return true
 end
 
---- Open the source of the transclusion at point in a float to edit it;
---- `:w` writes it back (org-transclusion-live-sync-start).
+--- Open the source of the transclusion at point in a float to edit it
+--- (over its virtual lines with `edit.window = "inline"`); `:w` writes it
+--- back (org-transclusion-live-sync-start).
 function M.edit()
   local t = need()
   if not t then
@@ -264,7 +265,15 @@ function M.edit()
     utils.warn(tostring(err))
     return
   end
-  return edit.open(res, spec, ctx, opts().edit)
+  local o = opts().edit
+  local at
+  if o.window == "inline" and not t.region then
+    local prefix, width = M.virtual_prefix(buf, t.row)
+    if prefix and width then
+      at = { win = api.nvim_get_current_win(), buf = buf, row = t.row, prefix = prefix, width = width }
+    end
+  end
+  return edit.open(res, spec, ctx, o, at)
 end
 
 --- Visit the source of the transclusion at point

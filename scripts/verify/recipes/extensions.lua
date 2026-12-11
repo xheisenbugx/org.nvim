@@ -10,6 +10,19 @@ local board = {
 
 return {
   {
+    name = "transclusion: deleting the keyword keeps an unsaved inline edit accessible",
+    files = { ["notes.org"] = { "* Notes", "#+transclude: [[file:src.org]]", "Tail" }, ["src.org"] = { "Original" } },
+    open = "notes.org",
+    setup = { extensions = { transclusion = { watch = false, edit = { window = "inline" } } } },
+    steps = {
+      { key = "2G<CR>", expect = { screen = "│ Original", line = "^Original$" } },
+      { key = "A edited<Esc>", expect = { screen = "│ Original edited" } },
+      { key = "<C-w>pdd", expect = { screen = { "╭──", "Original edited" }, no_screen = "#+transclude:" } },
+      { key = "<C-w>p:w<CR>", expect = { file = { "src.org", lines = { "Original edited" } } } },
+      { key = "<Esc>", expect = { screen = "Tail", no_screen = "Original edited" } },
+    },
+  },
+  {
     name = "kanban: a card moved to the next column changes its TODO keyword",
     files = { ["tasks.org"] = board },
     open = "tasks.org",
