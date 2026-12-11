@@ -71,6 +71,33 @@ describe("org-mobile", function()
     eq("7707d6ae4e027c70eea2a935c2296f21", mobile.md5(string.rep("a", 1000000)))
   end)
 
+  it("does not report success after a source write is vetoed", function()
+    dir = setup({ ["a.org"] = { "* Original" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    vim.api.nvim_buf_set_lines(b, 0, -1, false, { "* Updated" })
+    local hooks = require("org.write_hooks")
+    hooks.register("review", {
+      pre = function(n)
+        if b == n then
+          return false, "write refused"
+        end
+      end,
+    })
+    local result = mobile.push()
+    hooks.unregister("review")
+    eq(false, result)
+  end)
+
+  it("stops before publishing the agenda when a new ID cannot be saved", function()
+    dir = setup({ ["a.org"] = { "* TODO New task" } })
+    local b = buffer_of(dir .. "/org/a.org")
+    vim.bo[b].readonly = true
+    eq(false, mobile.push())
+    ok(vim.bo[b].modified)
+    eq(0, vim.fn.filereadable(dir .. "/stage/agendas.org"))
+    eq(0, vim.fn.filereadable(dir .. "/stage/checksums.dat"))
+  end)
+
   it("pushes the files, index.org, agendas.org and checksums.dat", function()
     dir = setup({
       ["a.org"] = {

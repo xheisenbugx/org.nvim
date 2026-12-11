@@ -388,7 +388,7 @@ function M.create_sumo_agenda()
     local ok, err = pcall(function()
       if cfg().force_id_on_agenda_items ~= false then
         for _, b in ipairs(force_ids(view)) do
-          utils.save_buffer_or_warn(b)
+          shared.save_source(b)
         end
         view.refresh()
       end

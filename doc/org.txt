@@ -4357,7 +4357,9 @@ agenda, index and checksum names before writing anything.
                     commands are left out) and `checksums.dat`. Agenda
                     entries first get an ID
                     (`mobile.force_id_on_agenda_items`; else agendas.org
-                    refers to them by outline path, `olp:`).
+                    refers to them by outline path, `olp:`). A failed
+                    source save stops the push before publishing the
+                    index, checksums or running the post-push hook.
 :Org mobile_pull    Move the entries of `mobileorg.org` to the end of
                     `mobile.inbox_for_pull` (emptying it), then apply the
                     edit requests found there (below) and show the flagged
