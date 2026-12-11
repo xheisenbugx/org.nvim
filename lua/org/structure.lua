@@ -76,6 +76,14 @@ function M.level_increment(bufnr)
   return M.odd_levels_only(bufnr) and 2 or 1
 end
 
+--- org-get-valid-level with CHANGE = 1, including even parents in odd files.
+---@param bufnr integer
+---@param level integer
+---@return integer
+function M.child_level(bufnr, level)
+  return level + 1 + (M.odd_levels_only(bufnr) and level % 2 or 0)
+end
+
 local function current_headline()
   local file = files.get_buffer(0)
   local hl = file:headline_at(cursor()[1])

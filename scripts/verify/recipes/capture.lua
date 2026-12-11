@@ -27,6 +27,19 @@ return {
     },
   },
   {
+    name = "odd levels in the target file",
+    files = { ["notes.org"] = { "#+STARTUP: odd", "* Notes" } },
+    setup = setup,
+    steps = {
+      { key = "{{global.capture}}n", expect = { mode = "i" } },
+      { type = "Child" },
+      {
+        key = "<Esc>{{capture.finalize}}",
+        expect = { file = { "notes.org", lines = { "#+STARTUP: odd", "* Notes", "*** Child" } } },
+      },
+    },
+  },
+  {
     name = "a note goes under its headline",
     files = { ["notes.org"] = { "* Notes", "* Other" } },
     setup = setup,

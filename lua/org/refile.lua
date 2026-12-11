@@ -460,10 +460,11 @@ end
 function M.create_nodes(parent, names)
   local bufnr = utils.load_buffer(parent.filename)
   local file = files.get_buffer(bufnr)
+  local step = require("org.structure").level_increment(bufnr)
   local level, at
   if parent.lnum then
     local hl = assert(file:headline_at(parent.lnum), "refile target is not under a headline")
-    level = hl.level + 1
+    level = require("org.structure").child_level(bufnr, hl.level)
     at = hl.end_line
     while at > hl.line and vim.trim(file.lines[at] or "x") == "" do
       at = at - 1
@@ -474,7 +475,7 @@ function M.create_nodes(parent, names)
   end
   local lines = {}
   for i, name in ipairs(names) do
-    lines[#lines + 1] = string.rep("*", level + i - 1) .. " " .. name
+    lines[#lines + 1] = string.rep("*", level + (i - 1) * step) .. " " .. name
   end
   vim.api.nvim_buf_set_lines(bufnr, at, at, false, lines)
   local olp = vim.deepcopy(parent.olp)
@@ -484,7 +485,7 @@ function M.create_nodes(parent, names)
     filename = parent.filename,
     lnum = at + #lines,
     olp = olp,
-    level = level + #names - 1,
+    level = level + (#names - 1) * step,
     label = path,
     path = path,
   }
@@ -495,7 +496,7 @@ local function insertion_point(file, dest)
   if dest.lnum then
     local hl = file:headline_at(dest.lnum)
     -- as the last child (after the subtree's blank lines), or the first
-    return dest.prepend and hl.body_end or hl.end_line, hl.level + 1
+    return dest.prepend and hl.body_end or hl.end_line, require("org.structure").child_level(file.bufnr, hl.level)
   end
   if dest.prepend then
     return file.headlines[1] and file.preamble_end or #file.lines, 1
@@ -718,7 +719,7 @@ function M.refile(target, opts)
       if (config.opts.refile or {}).active_region_within_subtree then
         local line = vim.api.nvim_buf_get_lines(bufnr, range[1] - 1, range[1], false)[1]
         local parent = file:headline_at(range[1])
-        local stars = string.rep("*", parent and parent.level + 1 or 1)
+        local stars = string.rep("*", parent and require("org.structure").child_level(bufnr, parent.level) or 1)
         vim.api.nvim_buf_set_lines(bufnr, range[1] - 1, range[1], false, { stars .. " " .. vim.trim(line) })
         file = files.get_buffer(bufnr)
         hl = assert(file:headline_on(range[1]))
