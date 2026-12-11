@@ -84,10 +84,11 @@ M.defaults = {
   --- for none.
   edit_key = "<CR>",
   --- The window of `transclusion_edit`: `window` is "float", "inline" (a
-  --- float over the transclusion's virtual lines, centered when it has
-  --- none) or an Ex command such as "split", "vsplit" or "tabnew"; `width`
-  --- and `height` of the centered float are columns/lines or fractions of
-  --- the screen. With `live`, the source (and every transclusion of it)
+  --- float over the transclusion's virtual lines, centered when it has no
+  --- virtual lines or no room for the float) or an Ex command such as
+  --- "split", "vsplit" or "tabnew"; `width` and `height` of the centered
+  --- float are columns/lines or fractions of the screen, `border` its
+  --- border. With `live`, the source (and every transclusion of it)
   --- follows as you type, like org-transclusion-live-sync; `:w` still
   --- writes it.
   edit = { window = "float", width = 0.8, height = 0.7, border = "rounded", live = false },

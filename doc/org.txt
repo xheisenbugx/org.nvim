@@ -13899,10 +13899,14 @@ transclusion moves down instead of being covered; the end of the keyword
 line says what `:w` and `<Esc>` do. When the float doesn't fit under the
 keyword, the keyword is scrolled to the top of the window; what still
 doesn't fit scrolls inside the float. The float follows the keyword as
-its window scrolls (hidden while the keyword is out of view or folded),
-and moves to the center of the editor when that window closes or shows
-another buffer. Inserted text, a hidden transclusion and a window
-narrower than 20 columns of text get the centered float.
+its window scrolls (hidden while the keyword is out of view or folded).
+It moves to the center of the editor, and stays there, when that window
+closes, shows another buffer or gets narrower than 20 columns of text,
+or the keyword line is deleted. A transclusion without virtual lines
+(inserted, hidden, `:disable-auto`, or `mode` other than "virtual") and
+a window narrower than 20 columns of text get the centered float from
+the start. `width`, `height` and `border` apply to the centered float
+only.
 
 Actions and keys (in org buffers) ~
   <prefix>ua  transclusion_add            insert the text at point
@@ -13966,8 +13970,8 @@ Options ~
   `export`                 expand keywords on export (true)
   `edit_key`               key editing the transclusion at point ("<CR>")
   `edit`                   { window = "float", "inline" or an Ex command
-                         such as "split", width, height, border,
-                         live = false }
+                         such as "split", width, height, border (of the
+                         centered float), live = false }
   `open_source`            "edit", "split", "vsplit" or "tab" ("split")
 
 Highlights: `OrgTransclusionBorder`, `OrgTransclusionSource`,
@@ -13977,9 +13981,10 @@ Differences from Emacs org-transclusion ~
   - Virtual lines are the default; Emacs always inserts the text.
   - Inserted text keeps its keyword line above it (Emacs hides the
     keyword while the text is shown).
-  - Editing happens in a float written with `:w`; with `edit.live` the
-    source buffer follows as you type, but the float is a copy, not an
-    overlay on the source.
+  - Editing happens in a float written with `:w` (centered, or with
+    `edit.window = "inline"` over the virtual lines where the text is
+    shown); with `edit.live` the source buffer follows as you type, but
+    the float is a copy, not an overlay on the source.
   - Nested keywords are expanded as the text is drawn; Emacs expands them
     when you add them.
   - `:thing-at-point` finds things by brackets, blank lines and
