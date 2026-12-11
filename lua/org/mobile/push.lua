@@ -39,13 +39,23 @@ function M.file_checksum(path)
 end
 local file_checksum = M.file_checksum
 
+--- A failed save would put stale text on the phone, possibly without
+--- the IDs used by the agenda. Abort before publishing the index.
+local function save_source(b)
+  local saved, err = utils.save_buffer(b)
+  if not saved then
+    error(("Could not save %s: %s"):format(vim.api.nvim_buf_get_name(b), err), 0)
+  end
+end
+shared.save_source = save_source
+
 --- Save the modified buffers of `paths` (org-save-all-org-buffers for the
 --- staged files).
 local function save_buffers(paths)
   for _, p in ipairs(paths) do
     local b = utils.find_buffer(p)
     if b and vim.bo[b].modified then
-      utils.save_buffer_or_warn(b)
+      save_source(b)
     end
   end
 end
