@@ -208,8 +208,15 @@ end
 
 -- org-mobile-apply removes a request unless the action raises an error.
 -- The interactive archiver instead reports a failed write and returns nil.
-local function archive(target)
-  if not require("org.archive").archive_subtree(target) then
+local function archive(target, default)
+  local actions = require("org.archive")
+  local action = default and actions.archive_subtree_default or actions.archive_subtree
+  local result = action(target)
+  -- A custom command may return nothing on success.
+  if
+    result == false
+    or (not result and not (default and type(require("org.config").opts.archive_default_command) == "function"))
+  then
     error("Archive failed", 0)
   end
   return true
@@ -234,7 +241,7 @@ function M.edit(what, old, new, target)
       if not require("org.todo").change_state(target, todo_cfg:first_done(current), { inhibit_note = true }) then
         error("Could not mark entry done before archiving", 0)
       end
-      return archive(target)
+      return archive(target, true)
     elseif new == current then
       return true
     elseif current == old or forced("todo") then
