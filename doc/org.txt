@@ -13889,6 +13889,21 @@ unwritten edits (`:w` them, or `:q!` to drop them). With
 like org-transclusion-live-sync; the file is still written by `:w`.
 Elsewhere `<CR>` keeps its meaning.
 
+With `edit = { window = "inline" }` the float opens where the virtual
+lines of the transclusion are drawn, right under its keyword and after
+their border, as wide as the rest of the window: the text becomes
+editable where it is shown. While it is open the virtual lines make way
+for it, keeping their border, for as many screen lines as the float's
+text takes (the whole source, its drawers too), so the text below the
+transclusion moves down instead of being covered; the end of the keyword
+line says what `:w` and `<Esc>` do. When the float doesn't fit under the
+keyword, the keyword is scrolled to the top of the window; what still
+doesn't fit scrolls inside the float. The float follows the keyword as
+its window scrolls (hidden while the keyword is out of view or folded),
+and moves to the center of the editor when that window closes or shows
+another buffer. Inserted text, a hidden transclusion and a window
+narrower than 20 columns of text get the centered float.
+
 Actions and keys (in org buffers) ~
   <prefix>ua  transclusion_add            insert the text at point
   <prefix>uA  transclusion_add_all        insert every transclusion
@@ -13950,8 +13965,9 @@ Options ~
   `debounce`               milliseconds before redrawing (150)
   `export`                 expand keywords on export (true)
   `edit_key`               key editing the transclusion at point ("<CR>")
-  `edit`                   { window = "float" or an Ex command such as
-                         "split", width, height, border, live = false }
+  `edit`                   { window = "float", "inline" or an Ex command
+                         such as "split", width, height, border,
+                         live = false }
   `open_source`            "edit", "split", "vsplit" or "tab" ("split")
 
 Highlights: `OrgTransclusionBorder`, `OrgTransclusionSource`,

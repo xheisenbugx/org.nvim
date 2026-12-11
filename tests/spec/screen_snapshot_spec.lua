@@ -274,6 +274,35 @@ describe("screen snapshot", function()
     screen:expect("tutor_next_lesson")
   end)
 
+  it("a transclusion edited inline, over its virtual lines, beside a wide 'statuscolumn'", function()
+    new({ extensions = { transclusion = { watch = false, edit = { window = "inline" } } } }, 80, 12)
+    local path = screen:org({
+      "* Transclusion example",
+      "#+transclude: [[file:habits.org::*Read]] :level 2",
+      "* Below",
+      "Text below.",
+    })
+    screen:lua(
+      [[
+      local dir = ...
+      vim.fn.writefile({
+        "* TODO Read                                                         :phd:",
+        "SCHEDULED: <2026-12-11 Fri .+1d/3d>",
+        ":PROPERTIES:",
+        ":STYLE:    habit",
+        ":EFFORT:   1:00",
+        ":END:",
+      }, dir .. "/habits.org")
+      vim.wo.number = true
+      vim.wo.statuscolumn = "%10l  "
+      vim.cmd("edit!")
+    ]],
+      vim.fn.fnamemodify(path, ":h")
+    )
+    screen:input("2G<CR>")
+    screen:expect("transclusion_edit_inline")
+  end)
+
   it("tables", function()
     new()
     screen:org({

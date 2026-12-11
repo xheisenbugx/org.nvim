@@ -45,8 +45,10 @@
 ---@field open_source? "edit"|"split"|"vsplit"|"tab"
 
 ---@class org.Config.Extensions.Transclusion.Edit
----`"float"` (default) or an Ex command opening a window, e.g. `"split"`.
----@field window? string
+---`"float"` (default), `"inline"` (a float over the virtual lines of the
+---transclusion, centered when it has none or no room) or an Ex command
+---opening a window, e.g. `"split"`.
+---@field window? "float"|"inline"|string
 ---Columns, or a fraction of the screen (default: `0.8`).
 ---@field width? number
 ---Most lines, or a fraction of the screen (default: `0.7`).

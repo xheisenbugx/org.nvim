@@ -83,11 +83,13 @@ M.defaults = {
   --- its materialized text); elsewhere the key keeps its meaning. false
   --- for none.
   edit_key = "<CR>",
-  --- The window of `transclusion_edit`: `window` is "float" or an Ex
-  --- command such as "split", "vsplit" or "tabnew"; `width` and `height`
-  --- are columns/lines or fractions of the screen. With `live`, the source
-  --- (and every transclusion of it) follows as you type, like
-  --- org-transclusion-live-sync; `:w` still writes it.
+  --- The window of `transclusion_edit`: `window` is "float", "inline" (a
+  --- float over the transclusion's virtual lines, centered when it has
+  --- none) or an Ex command such as "split", "vsplit" or "tabnew"; `width`
+  --- and `height` of the centered float are columns/lines or fractions of
+  --- the screen. With `live`, the source (and every transclusion of it)
+  --- follows as you type, like org-transclusion-live-sync; `:w` still
+  --- writes it.
   edit = { window = "float", width = 0.8, height = 0.7, border = "rounded", live = false },
   --- How `transclusion_open_source` shows the source: "edit", "split",
   --- "vsplit" or "tab".
@@ -383,6 +385,9 @@ function M.setup()
   reported = {}
   edit.on_written = on_written
   edit.later = later
+  edit.redraw = function(buf)
+    M.render(buf)
+  end
   require("org.lazy").on_load("org.export.hooks", "transclusion", function(hooks)
     hooks.preprocessors.transclusion = M.export_preprocess
   end)

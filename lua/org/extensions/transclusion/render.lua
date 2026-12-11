@@ -6,6 +6,7 @@
 --- text, and inserted text that follows its source. Part of
 --- org.extensions.transclusion, which loads it.
 
+local edit = require("org.extensions.transclusion.edit")
 local highlight = require("org.extensions.transclusion.highlight")
 local keyword = require("org.extensions.transclusion.keyword")
 local shared = require("org.extensions.transclusion.shared")
@@ -199,6 +200,29 @@ local function draw_virtual(buf, row, indent, res, err)
   return api.nvim_buf_set_extmark(buf, ns, row - 1, 0, mark)
 end
 
+--- The virtual text drawn left of the transcluded text under the keyword
+--- on 1-based `row` (indentation and border) and its width in cells; nil
+--- when no virtual lines are drawn there.
+---@param buf integer
+---@param row integer
+---@return table[]|nil prefix, integer|nil width
+function M.virtual_prefix(buf, row)
+  local marks = api.nvim_buf_get_extmarks(buf, ns, { row - 1, 0 }, { row - 1, -1 }, { details = true })
+  for _, m in ipairs(marks) do
+    local first = m[4].virt_lines and m[4].virt_lines[1]
+    if first then
+      local prefix, width = {}, 0
+      for _, c in ipairs(first) do
+        prefix[#prefix + 1] = c
+        width = width + api.nvim_strwidth(c[1])
+        if c[2] == "OrgTransclusionBorder" then
+          return prefix, width
+        end
+      end
+    end
+  end
+end
+
 local function draw_region(buf, row, r)
   if opts().show_source then
     return api.nvim_buf_set_extmark(buf, ns, row - 1, 0, {
@@ -331,7 +355,11 @@ local function render(buf, st, refresh)
       end
     else
       local spec, err = keyword.parse(kw.value)
-      local show = st.virtual and not hidden(buf, kw.row) and not (spec and spec.disable_auto)
+      -- one edited inline has the float over its place
+      local show = st.virtual
+        and not hidden(buf, kw.row)
+        and not (spec and spec.disable_auto)
+        and not edit.editing(buf, kw.row)
       -- text under a keyword may be its own, brought back by undo: look
       -- when it is drawn anyway or the buffer had inserted text (a detach
       -- forgets its region, and undo brings the keyword back over it)
