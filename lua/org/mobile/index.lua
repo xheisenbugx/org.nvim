@@ -25,10 +25,10 @@ local staging_dir = shared.staging_dir
 local function path_keys(path)
   local st = vim.uv.fs_stat(path)
   local name = utils.realpath(path) or vim.fs.normalize(vim.fn.resolve(path))
-  if vim.o.fileignorecase then
+  if vim.fn.has("win32") == 1 or vim.o.fileignorecase then
     name = vim.fn.tolower(name)
   end
-  local id = st and st.ino and st.ino ~= 0 and (tostring(st.dev) .. ":" .. tostring(st.ino)) or nil
+  local id = st and st.ino and st.ino ~= 0 and ("%.0f:%.0f"):format(st.dev, st.ino) or nil
   return name, id
 end
 
