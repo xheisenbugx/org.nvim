@@ -261,7 +261,11 @@ function M:apply(set_cursor)
   while eo >= s and en >= s and old[eo] == new[en] do
     eo, en = eo - 1, en - 1
   end
-  if s <= eo or s <= en then
+  if s > eo and s <= en and s > 1 then
+    local text = { "" }
+    vim.list_extend(text, new, s, en)
+    vim.api.nvim_buf_set_text(self.bufnr, s - 2, #old[s - 1], s - 2, #old[s - 1], text)
+  elseif s <= eo or s <= en then
     vim.api.nvim_buf_set_lines(self.bufnr, s - 1, eo, false, vim.list_slice(new, s, en))
   end
   self.orig = new
