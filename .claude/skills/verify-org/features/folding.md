@@ -30,6 +30,7 @@ sets what a file shows when it opens.
 | `{{org.cycle}}` again | folded |
 | `{{org.global_cycle}}` | overview → contents (every heading) → show all |
 | a heading inserted in a folded tree | stays visible, the tree stays folded |
+| `C-RET` in Insert mode on a folded heading | the new heading shows, the next heading stays folded |
 
 ## Gotchas
 
@@ -46,3 +47,8 @@ sets what a file shows when it opens.
 - In a real terminal `S-Tab` arrives as `<S-Tab>` only if the terminal
   sends it (tmux: `send-keys BTab`); the driver sends it straight to
   Neovim.
+- Neovim doesn't update expression folds in Insert mode: lines added
+  there join a closed fold below them until Insert mode is left, and
+  typing on them unfolds it (`catch_invisible_edits`). Entering Insert
+  mode on a folded heading opens that heading's fold (Vim), so only the
+  folds around it say whether an edit kept them.

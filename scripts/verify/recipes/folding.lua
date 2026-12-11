@@ -53,4 +53,19 @@ return {
       { key = "<Esc>", expect = { screen = { "* Projects", "* Errands", "* Chores" }, no_screen = "** Garden" } },
     },
   },
+  {
+    name = "C-RET in Insert mode leaves the next folded heading folded",
+    files = { ["outline.org"] = outline },
+    open = "outline.org",
+    setup = { startup_folded = "overview" },
+    steps = {
+      { at = "* Projects" },
+      { key = "A<C-CR>", expect = { mode = "i", line = "^%* $" } },
+      { type = "Chores" },
+      {
+        key = "<Esc>",
+        expect = { screen = { "* Projects", "* Chores", "* Errands" }, no_screen = "Post office." },
+      },
+    },
+  },
 }
