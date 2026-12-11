@@ -769,7 +769,7 @@ function M.build(root, opts)
   b[#b + 1] = '<div class="pg-install"><div><h2 id="install">Ready for the real thing?</h2>'
     .. "<p>Install org.nvim and run <code>:Org tutor</code>: the same lessons, in your editor, with "
     .. "every exercise checked as you do it.</p></div>"
-    .. '<a class="pg-cta" href="index.html#-install-in-30-seconds">Install org.nvim</a></div>'
+    .. '<a class="pg-cta" href="readme.html#-install-in-30-seconds">Install org.nvim</a></div>'
   return { body = table.concat(b, "\n"), files = files }
 end
 

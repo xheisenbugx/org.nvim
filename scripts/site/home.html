@@ -1,0 +1,64 @@
+<div class="landing" data-bookmarks="{{bookmarks}}">
+  <header>
+    <a class="wordmark" href="index.html"><img src="assets/asterisk.svg" alt="">org.nvim</a>
+    <nav aria-label="Site">
+      <a href="guide.html">Guide</a>
+      <a href="manual/index.html">Manual</a>
+      <a href="playground.html">Playground</a>
+      {{search}}
+      <a class="arrow" href="{{github}}">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">org.nvim</h1>
+      <p class="tagline">Emacs Org mode for Neovim.</p>
+      <p class="specs">Pure Lua &nbsp;/&nbsp; Zero dependencies</p>
+      <div class="actions">
+        <a class="install arrow" href="readme.html#-install-in-30-seconds">Install org.nvim</a>
+        <a href="playground.html">Try the playground</a>
+      </div>
+      <img class="mascot" src="assets/unicorn-tab.webp" width="1334" height="1179"
+           alt="A unicorn sitting on a bright yellow Tab key">
+    </section>
+
+    <section class="outline" aria-labelledby="explore">
+      <div class="outline-head">
+        <h2 id="explore">Explore the outline</h2>
+        <span>Click a heading to expand</span>
+      </div>
+      <details open>
+        <summary>Plan a project</summary>
+        <div class="sample">
+          <code>** <b class="done">DONE</b> Sketch the layout<br>** <b class="todo">TODO</b> Build the homepage</code>
+          <a class="arrow" href="playground.html#lesson-basics" aria-label="Open lesson on the basics">Open lesson</a>
+        </div>
+      </details>
+      <details>
+        <summary>View your agenda</summary>
+        <div class="sample">
+          <code>09:00 &nbsp;Review the design<br>14:00 &nbsp;<b class="todo">TODO</b> Publish the site</code>
+          <a class="arrow" href="playground.html#lesson-agenda" aria-label="Open lesson on the agenda">Open lesson</a>
+        </div>
+      </details>
+      <details>
+        <summary>Write and run code</summary>
+        <div class="sample">
+          <code>#+begin_src lua<br>&nbsp;&nbsp;return 6 * 7<br>#+end_src</code>
+          <a class="arrow" href="playground.html#lesson-code" aria-label="Open lesson on code blocks">Open lesson</a>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <a href="readme.html">Project overview</a>
+    <a href="examples/tutorial.html">Examples</a>
+    <a href="manual/org-migrate.html">Migration</a>
+    <a href="parity/index.html">Emacs parity</a>
+    <a href="parity/differences.html">Differences</a>
+    <a href="extensions.html">Extensions status</a>
+    <a href="{{github}}/releases">Releases</a>
+  </footer>
+</div>

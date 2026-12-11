@@ -1,0 +1,337 @@
+/* The homepage has its own palette. The manual and search results keep the
+   reader's selected theme. Inter Latin and Phosphor Bold are served locally. */
+@font-face {
+  font-family: Inter;
+  src: url("inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+body {
+  background: #d3cefd;
+  color: #07060b;
+  font: 750 1rem/1.25 Inter, Arial, sans-serif;
+}
+.landing {
+  --purple: #5715a6;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --rule: clamp(2px, 0.2vw, 3px) solid currentColor;
+  width: min(94%, 90rem);
+  margin: auto;
+  container-type: inline-size;
+}
+a,
+footer a {
+  color: inherit;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+a:hover,
+summary:hover {
+  color: var(--purple);
+}
+:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+header,
+nav,
+.wordmark,
+.actions,
+.outline-head,
+.sample,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  position: relative;
+  padding: 0.8cqi 0;
+  border-bottom: var(--rule);
+}
+header a {
+  text-decoration: none;
+}
+.wordmark {
+  gap: 0.27em;
+  font-size: max(1.55rem, 2.75cqi);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+.wordmark img {
+  width: 1.35em;
+}
+nav {
+  gap: 3cqi;
+  font-size: max(1rem, 1.72cqi);
+  letter-spacing: -0.03em;
+}
+.arrow::after,
+summary::before,
+summary::after {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  mask: url("arrow-up-right.svg") center / contain no-repeat;
+}
+.arrow::after {
+  vertical-align: -0.14em;
+  margin-left: 0.23em;
+}
+
+/* Expand over the navigation without moving the links or the hero. */
+.search {
+  position: static;
+  flex: none;
+  width: 4.6em;
+  height: 2.5rem;
+}
+.search input {
+  height: 100%;
+  appearance: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.search input:not(:focus)::-webkit-search-cancel-button {
+  display: none;
+}
+.search input::placeholder {
+  color: inherit;
+  font-size: inherit;
+  opacity: 1;
+}
+.search input:focus,
+#search-results {
+  position: absolute;
+  z-index: 1;
+  inset: 100% 0 auto auto;
+  width: min(100%, 34rem);
+  color: var(--fg);
+  background: var(--bg);
+  font: 500 1rem/1.5 Inter, Arial, sans-serif;
+  letter-spacing: normal;
+}
+.search input:focus {
+  top: 50%;
+  transform: translateY(-50%);
+  height: 2.5rem;
+  padding: 0 0.8rem;
+}
+#search-results {
+  top: calc(100% + 0.25rem);
+}
+#search-results a:hover {
+  color: var(--fg);
+}
+.skip:focus {
+  color: var(--fg);
+}
+
+/* A type scale relative to the page keeps the title and the Tab key paired. */
+.intro {
+  display: grid;
+  position: relative;
+  min-height: 39cqi;
+  align-content: center;
+  align-items: center;
+  padding: 1.4cqi 0 0.55cqi 0.5cqi;
+}
+.intro h1 {
+  width: fit-content;
+  margin: 0 0 0 -0.035em;
+  padding-right: 0.1em;
+  border-right: 0.078em solid;
+  font-size: 12.35cqi;
+  line-height: 0.83;
+  font-weight: 880;
+  letter-spacing: -0.01em;
+  transform: scaleY(1.08);
+}
+.tagline {
+  margin: 3.3cqi 0 0.5cqi;
+  font-size: 4.17cqi;
+  font-weight: 830;
+  letter-spacing: -0.045em;
+}
+.specs {
+  margin: 0;
+  font: 500 2.1cqi/1.4 var(--mono);
+}
+.actions {
+  justify-content: flex-start;
+  gap: 3cqi;
+  margin-top: 2.85cqi;
+  font-size: 2.23cqi;
+  font-weight: 800;
+}
+.install {
+  background: #07060b;
+  color: white;
+  padding: 0.57em 1.2em;
+  text-decoration: none;
+}
+.install:hover {
+  background: var(--purple);
+  color: white;
+}
+.mascot {
+  position: absolute;
+  right: -1%;
+  top: 0.6cqi;
+  width: 42.5%;
+  max-width: none;
+  justify-self: center;
+}
+
+.outline-head {
+  font: 500 max(0.95rem, 1.55cqi)/1.4 var(--mono);
+  padding-bottom: 0.95cqi;
+}
+h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 700 1.21em/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+details {
+  margin: 0;
+  border-top: var(--rule);
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.14em 0.1em 0.14em 0;
+  font-size: 4.12cqi;
+  font-weight: 840;
+  letter-spacing: -0.025em;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  color: var(--purple);
+  mask-image: url("asterisk.svg");
+}
+summary::after {
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: auto;
+  mask-image: url("plus.svg");
+}
+details[open] summary::after {
+  mask-image: url("minus.svg");
+}
+.sample {
+  align-items: flex-end;
+  padding: 0 0.7cqi 1.3cqi 5.85cqi;
+  font: 700 max(1rem, 1.88cqi)/1.4 var(--mono);
+}
+.sample code {
+  font: 500 1.12em/1.4 var(--mono);
+}
+.done {
+  color: #225f0e;
+}
+.todo {
+  color: var(--purple);
+}
+footer {
+  margin: 0;
+  max-width: none;
+  border-top: var(--rule);
+  color: inherit;
+  flex-wrap: wrap;
+  padding: 2rem 0 3rem;
+  gap: 1rem;
+  font-size: max(0.95rem, 1.25cqi);
+}
+
+@media (max-width: 48rem) {
+  .landing {
+    width: 91%;
+  }
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 0.55rem;
+  }
+  nav {
+    width: 100%;
+    gap: 0;
+    font-size: clamp(0.875rem, 4.3cqi, 1.1rem);
+  }
+  .search {
+    margin: 0;
+  }
+  nav > .arrow {
+    position: absolute;
+    top: 0.95rem;
+    right: 0;
+  }
+  .search input:focus {
+    top: auto;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+  }
+  .intro {
+    grid-template-columns: 100%;
+    padding: 9cqi 0 7cqi;
+  }
+  .intro h1 {
+    font-size: 21cqi;
+  }
+  .tagline {
+    font-size: 7.15cqi;
+    margin-top: 7cqi;
+  }
+  .specs {
+    font-size: 4.2cqi;
+    margin-top: 1.6cqi;
+  }
+  .mascot {
+    position: static;
+    grid-column: 1;
+    grid-row: 4;
+    width: min(76%, 21rem);
+    margin: 4cqi 0;
+  }
+  .actions {
+    font-size: min(4.45cqi, 1.4rem);
+    justify-content: space-between;
+  }
+  .install {
+    padding: 0.85em 0.8em;
+  }
+  .outline-head {
+    padding-bottom: 0.6rem;
+  }
+  .outline-head span {
+    display: none;
+  }
+  summary {
+    font-size: 7.3cqi;
+    padding: 0.4em 0;
+  }
+  .sample {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 0 0 1rem 10.2cqi;
+    font-size: clamp(0.82rem, 3.95cqi, 1.1rem);
+  }
+  footer {
+    justify-content: flex-start;
+  }
+}

@@ -253,6 +253,9 @@ Tutor                                                *org-tutor* *:Org-tutor*
     copy (the buffer, when it is loaded, keeps its undo history: `u`
     brings back what you had). Completion lists the lessons.
 
+    On https://org-nvim.com/ expand an outline heading and choose
+    "Open lesson" to jump to its tutorial.
+
     The playground of the website, https://org-nvim.com/playground.html,
     plays a recording of each lesson done exercise by exercise, with the
     default keys and captions, and a follow-along mode where you press

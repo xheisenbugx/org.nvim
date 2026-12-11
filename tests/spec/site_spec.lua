@@ -429,11 +429,29 @@ describe("site", function()
       ok(vim.uv.fs_stat(out .. "/examples/tutorial.html"))
       local index = table.concat(vim.fn.readfile(out .. "/index.html"), "\n")
       has(index, 'href="manual/index.html"')
-      has(index, "https://raw.githubusercontent.com/xheisenbugx/org.nvim/media/hero.gif")
+      has(index, 'href="assets/home.css"')
+      has(index, 'src="assets/unicorn-tab.webp"')
+      has(index, 'id="search"')
+      has(index:match('data%-bookmarks="([^"]+)"'), "-a-quick-tour")
+      local css = table.concat(vim.fn.readfile(out .. "/assets/home.css"), "\n")
+      for asset in css:gmatch('url%("([^"]+)"%)') do
+        ok(vim.uv.fs_stat(out .. "/assets/" .. asset), asset)
+      end
+      has(index, 'href="readme.html#-install-in-30-seconds"')
+      has(index, "<details open>")
+      for _, lesson in ipairs({ "basics", "agenda", "code" }) do
+        has(index, 'href="playground.html#lesson-' .. lesson .. '"')
+      end
+      ok(not index:find('class="sidebar"', 1, true))
+      -- The README tour remains searchable on its own documentation page.
+      local overview = table.concat(vim.fn.readfile(out .. "/readme.html"), "\n")
+      has(overview, "https://raw.githubusercontent.com/xheisenbugx/org.nvim/media/hero.gif")
+      has(overview, 'class="sidebar"')
+      has(table.concat(vim.fn.readfile(out .. "/search-index.js")), "readme.html#-a-quick-tour")
       -- Lua blocks are highlighted with Neovim's tree-sitter parser
       local install = table.concat(vim.fn.readfile(out .. "/manual/org-installation.html"), "\n")
       has(install, '<code class="language-lua"><span class="h-')
-      -- the playground: a player per tutor lesson, linked from the README
+      -- the playground: a player per tutor lesson, linked from the homepage
       local pg = table.concat(vim.fn.readfile(out .. "/playground.html"), "\n")
       has(pg, 'data-src="playground/basics.js"')
       has(
