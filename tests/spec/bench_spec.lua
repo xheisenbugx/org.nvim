@@ -26,6 +26,7 @@ describe("make bench", function()
     eq(3, r.files)
     eq(120, r.headlines)
     eq(1, r.reparsed)
+    ok(r.indexing_active_runs == 0 or r.indexing_active_runs == 1)
     eq("number", type(r.heap_kib))
     for _, key in ipairs({
       "setup_ms",

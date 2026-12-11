@@ -114,6 +114,14 @@ local function child(scenario, dir)
   elseif scenario == "indexing" then
     -- Ask for a view as soon as the background scan starts.
     index.start()
+    assert(
+      vim.wait(10000, function()
+        local st = index.status()
+        return st.ready + st.working + st.hits + st.indexed > 0
+      end, 1),
+      "indexing did not start"
+    )
+    out.indexing_active = index.status().warming and 1 or 0
     timed("indexing_week", week)
     assert(index.wait(5 * 60 * 1000), "the background parse did not finish")
   elseif scenario == "background" then
@@ -312,6 +320,7 @@ local function parent()
     result.ms[r[2]] = median(values)
     result.p95_ms[r[2]] = values[math.ceil(#values * 0.95)]
   end
+  result.indexing_active_runs = vim.fn.count(samples.indexing_active, 1)
   result.modules = samples.modules and #samples.modules[1] or nil
   if json then
     io.stdout:write(vim.json.encode(result) .. "\n")
@@ -338,6 +347,7 @@ local function parent()
     result.reparsed,
     result.heap_kib
   )
+  out[#out + 1] = ("Index still active at the request in %d of %d runs."):format(result.indexing_active_runs, runs)
   io.stdout:write(table.concat(out, "\n") .. "\n")
 end
 
