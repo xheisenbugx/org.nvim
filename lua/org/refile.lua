@@ -550,7 +550,7 @@ local function move_tracked(src, dest, track)
   local before = vim.api.nvim_buf_get_lines(dbuf, 0, -1, false)
   local modified = vim.bo[dbuf].modified
   local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
-  if src.save_destination and vim.fn.bufwinid(dbuf) == -1 then
+  if src.save_destination and #vim.fn.win_findbuf(dbuf) == 0 then
     local ok, err = utils.save_buffer(dbuf)
     if not ok then
       utils.restore_buffer(dbuf, before, modified)
@@ -581,7 +581,7 @@ end
 
 --- Save a buffer that is not shown in any window (hidden target files).
 local function save_if_hidden(bufnr)
-  if vim.fn.bufwinid(bufnr) == -1 then
+  if #vim.fn.win_findbuf(bufnr) == 0 then
     utils.save_buffer_or_warn(bufnr)
   end
 end

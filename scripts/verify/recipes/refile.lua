@@ -101,6 +101,25 @@ return {
     },
   },
   {
+    name = "visible targets in other tabs keep drafts unsaved",
+    files = { ["tasks.org"] = { "* Keep", "* Move" }, ["projects.org"] = { "* Garden", "* Kitchen" } },
+    open = "tasks.org",
+    setup = { refile = { targets = { { files = "{{dir}}/projects.org", max_level = 1 } } } },
+    steps = {
+      {
+        lua = [[vim.cmd("tabedit "..vim.fn.fnameescape((...).."/projects.org"))
+        vim.api.nvim_buf_set_lines(0,-1,-1,false,{"Draft"})
+        vim.cmd("tabprevious")]],
+      },
+      { at = "Move" },
+      { key = "{{org.refile}}", expect = { screen = "2: Kitchen" } },
+      { type = "2" },
+      { key = "<CR>", expect = { mode = "n" } },
+      { expect = { file = { "projects.org", lines = { "* Garden", "* Kitchen" } } } },
+      { cmd = "tabnext", expect = { buffer = "^%*%* Move$", lua = "return vim.bo.modified" } },
+    },
+  },
+  {
     name = "a cancelled refile changes nothing",
     files = { ["tasks.org"] = tasks },
     open = "tasks.org",

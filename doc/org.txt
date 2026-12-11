@@ -3782,6 +3782,8 @@ when there is one). Retrieval is synchronous, like Emacs.
                 (org-after-refile-insert-hook, |org-api-events|).
 <prefix>R       Copy the subtree to a refile target, keeping the original
                 (org-refile-copy, <C-c><M-w>).
+                Refile and copy save a destination in another file only
+                if no window in any tab shows it.
 :Org refile_goto       Jump to a refile target (C-u C-c C-w).
 :Org refile_goto_last  Jump to where the last refile went
                        (C-u C-u C-c C-w); a capture does not change it.
