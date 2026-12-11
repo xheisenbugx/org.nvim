@@ -293,6 +293,13 @@ describe("refile", function()
     eq({ "#+STARTUP: odd", "* Target", "*** Move" }, utils.readfile(d))
   end)
 
+  it("chooses the next odd level under an existing even parent", function()
+    local dir = setup_files({ "* Source" }, { "#+STARTUP: odd", "* A", "** B" })
+    local buf = utils.load_buffer(dir .. "/b.org")
+    refile.create_nodes({ filename = dir .. "/b.org", lnum = 3, path = "A/B/", olp = { "A", "B" } }, { "C", "D" })
+    eq({ "#+STARTUP: odd", "* A", "** B", "*** C", "***** D" }, buf_lines(buf))
+  end)
+
   it("refiles a region of subtrees", function()
     local dir = setup_files({ "* A", "** a1", "** a2", "*** a21", "** a3", "* B" }, { "* X" })
     local p = dir .. "/a.org"

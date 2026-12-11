@@ -269,7 +269,7 @@ function M.ensure_datetree(bufnr, parent_lnum, d, tree_type, reversed)
   for _, h in ipairs(hier) do
     if line then
       local hl = assert(files.get_buffer(bufnr):headline_at(line)) -- a datetree node's heading
-      level, s, e = hl.level + require("org.structure").level_increment(bufnr), hl.line + 1, hl.end_line
+      level, s, e = require("org.structure").child_level(bufnr, hl.level), hl.line + 1, hl.end_line
     end
     line, created = dt_subheading(bufnr, s, e, level, h[1], h[2], reversed)
   end

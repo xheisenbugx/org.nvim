@@ -7988,8 +7988,8 @@ Structure and visibility ~
                                       or { headline, item, default }
   clone_delete_id           false     clones lose their ID (else a new one)
   odd_levels_only           false     promote / demote by two stars.
-                                      Capture and refile also use two stars
-                                      per child in an odd-level target.
+                                      Capture and refile choose the next
+                                      odd level for children in such files.
   sort_functions            {}        named key functions for sorting (f)
   goto_interface            "outline"  |org-goto|: "outline"|
                                       "outline-path-completion"
