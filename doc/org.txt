@@ -1339,7 +1339,8 @@ change is logged and `LAST_REPEAT` set when `log_repeat` is enabled
 repeater (`+5h`) on a date without a time is an error, and the entry is
 left as it was.
   +N   shift by N units once
-  ++N  shift until the date is in the future, keeping the weekday
+  ++N  advance past today (past the current time for hourly repeats),
+       keeping the interval even after a long gap
   .+N  shift to N units after today
 Months keep the day of the month and roll over like Emacs: `<2026-01-31
 +1m>` becomes `<2026-03-03>`.

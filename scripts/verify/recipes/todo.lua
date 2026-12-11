@@ -26,6 +26,14 @@ return {
     },
   },
   {
+    name = "hourly catch-up after a long gap",
+    files = { ["tasks.org"] = { "* TODO Check", "SCHEDULED: <2010-01-01 Fri 09:00 ++1h>" } },
+    open = "tasks.org",
+    steps = {
+      { key = "{{org.todo_next}}", expect = { buffer = "2026%-10%-12 Mon 10:00 %+%+1h" } },
+    },
+  },
+  {
     name = "log_done adds CLOSED when done, removes it when reopened",
     files = { ["chores.org"] = chores },
     open = "chores.org",

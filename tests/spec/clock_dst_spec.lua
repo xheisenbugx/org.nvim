@@ -300,6 +300,10 @@ describe("timestamps on a skipped local time (Emacs)", function()
     local now = date.now()
     eq("<2026-03-08 Sun 03:30 +1d>", date.apply_repeater(date.parse("<2026-03-07 Sat 02:30 +1d>"), now):to_string())
     -- a ++ repeater stepping through the gap keeps the moved time
+    eq(
+      "<2026-03-08 Sun 05:30 ++2h>",
+      date.apply_repeater(date.parse("<2026-03-08 Sun 00:30 ++2h>"), date.parse("<2026-03-08 Sun 04:00>")):to_string()
+    )
     eq("<2026-10-04 Sun 03:30 ++1w>", date.apply_repeater(date.parse("<2026-03-01 Sun 02:30 ++1w>"), now):to_string())
   end)
 

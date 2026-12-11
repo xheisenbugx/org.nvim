@@ -70,3 +70,4 @@ or a note, `log_into_drawer = true` puts them in `:LOGBOOK:`.
   `<CR>` (unless `fast_tag_selection_single_key`).
 - Every change is in the buffer only: write it (`cmd = "write"`) before
   an `expect.file`.
+- Completing an hourly catch-up task at 09:00 advances it past 09:00 even if the previous completion was years ago.

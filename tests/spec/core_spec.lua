@@ -33,6 +33,18 @@ describe("date", function()
     eq("2027-01-31", d:add(1, "y"):to_date_string())
     eq("2025-03-01", date.parse("<2024-02-29 Thu>"):add(1, "y"):to_date_string())
   end)
+  -- org-auto-repeat-maybe continues until strictly after now.
+  it("moves hourly catch-up repeaters into the future after long gaps", function()
+    local start = date.parse("<2010-01-01 Fri 09:00 ++1h>")
+    local now = date.parse("<2026-12-11 Fri 12:30>")
+    eq("<2026-12-11 Fri 13:00 ++1h>", date.apply_repeater(start, now):to_string())
+    local range = date.parse("<2010-01-01 Fri 09:00-09:45 ++1h>")
+    eq(
+      "<2026-12-11 Fri 14:00-14:45 ++1h>",
+      date.apply_repeater(range, date.parse("<2026-12-11 Fri 13:00>")):to_string()
+    )
+  end)
+
   it("applies repeaters", function()
     local now = date.parse("<2026-09-23 Wed 12:00>")
     eq("2026-09-08", date.apply_repeater(date.parse("<2026-09-01 Tue +1w>"), now):to_date_string())
