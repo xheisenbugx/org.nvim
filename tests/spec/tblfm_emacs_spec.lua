@@ -1,5 +1,5 @@
 -- Emacs Org-mode spreadsheet compatibility (Org manual, "The Spreadsheet",
--- Org 9.7). Expected values are what Emacs produces with the default
+-- Org 9.8.13). Expected values are what Emacs produces with the default
 -- `org-calc-default-modes`:
 --   calc-internal-prec 12, calc-float-format (float 8), calc-angle-mode deg,
 --   calc-prefer-frac nil, calc-symbolic-mode nil
@@ -13,9 +13,6 @@
 -- Not covered here (tested elsewhere): #+CONSTANTS, `!` name rows,
 -- header-name columns, `%%` in printf formats.
 local tbl = require("org.table")
-
---- Record a case whose Emacs output is not certain enough to assert.
-local function pending(_name, _note) end
 
 --- Trimmed field values of one table line.
 local function cells(line)
@@ -401,10 +398,11 @@ describe("tblfm emacs compat", function()
       eq("lo", g[1][3])
     end)
 
-    pending(
-      "/ marked rows",
-      "unsure whether org-table-recalculate skips `/` rows for column formulas (field-1 check `[_^!$/]`)"
-    )
+    it("skips / rows in column formulas", function()
+      local g = calc({ "| / | 5 |   |", "| # | 7 |   |", "#+TBLFM: $3=$2*2" })
+      eq("", g[1][3])
+      eq("14", g[2][3])
+    end)
   end)
 
   describe("properties", function()
@@ -549,14 +547,16 @@ describe("tblfm emacs compat", function()
       eq("2.3333333", g[1][4])
     end)
 
-    -- Calc keeps text as symbols (`$1*2` with "a" gives "2 a"); this
-    -- plugin has no symbolic algebra and shows #ERROR instead.
-    pending("non-numeric fields stay symbolic in Calc", "no symbolic algebra")
+    it("keeps non-numeric fields symbolic", function()
+      local g = calc({ "| a |  |", "#+TBLFM: $2=$1*2" })
+      eq("2 a", g[1][2])
+    end)
   end)
 
   describe("number formatting", function()
     local cases = {
       { "10/4", "2.5" },
+      { "2*1.5", "3." },
       { "6/3", "2" },
       { "1/3", "0.33333333" }, -- calc-float-format (float 8)
       { "2/3", "0.66666667" },
@@ -568,8 +568,6 @@ describe("tblfm emacs compat", function()
         eq(c[2], eval1(c[1]))
       end)
     end
-
-    pending("integer-valued float (e.g. 2*1.5)", "Calc may display `3.` for a float result")
   end)
 
   describe("mode strings", function()
@@ -578,6 +576,9 @@ describe("tblfm emacs compat", function()
       { "7/2;%d", "3" }, -- (format "%d" 3.5) truncates
       { "10/4;f3", "2.500" },
       { "1/3;f2", "0.33" },
+      { "1/3;p20", "0.33333333" },
+      { "1234;s3", "1234" },
+      { "1234;e3", "1234" },
       { "sin(30);D", "0.5" },
       { "atan(1);R", "0.78539816" },
     }
@@ -591,9 +592,6 @@ describe("tblfm emacs compat", function()
       local g = calc({ "| abc | 2 |   |", "#+TBLFM: $3=$1+$2;N" })
       eq("2", g[1][3])
     end)
-
-    pending("p20", "only raises calc-internal-prec; display stays (float 8), so 1/3 is still 0.33333333")
-    pending("s3 / e3", "exact Calc scientific/engineering rendering (e.g. `1.23e3`) not verified")
   end)
 
   describe("durations", function()
