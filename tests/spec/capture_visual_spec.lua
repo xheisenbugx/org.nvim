@@ -23,11 +23,11 @@ describe("capture from Visual mode", function()
   end
 
   -- select the second line with V, press `keys`, choose the template
-  local function capture_line(screen, keys, file, selection)
+  local function capture_line(screen, keys, file, selection, text)
     if file then
       screen:lua("local f, l = ...; vim.fn.writefile(l, f); vim.cmd.edit(f)", file, { "one", "two words", "three" })
     else
-      screen:org({ "* Notes", "two words", "three" })
+      screen:org({ "* Notes", text or "two words", "three" })
     end
     screen:lua("vim.api.nvim_win_set_cursor(0, { 2, 0 })")
     screen:input((selection or "V") .. keys)
@@ -83,6 +83,22 @@ describe("capture from Visual mode", function()
     local st = capture_line(screen, "<Space>oc", nil, "v2l")
     screen:close()
     eq({ "* Q", "tw" }, st.capture)
+  end)
+
+  it("preserves tabs, wide characters and combining marks in reverse selections", function()
+    local screen = start()
+    screen:lua([[
+      local capture = require("org.capture")
+      local start_capture = capture.capture
+      capture.capture = function(tpl, opts)
+        vim.g.selected_text = opts.initial
+        return start_capture(tpl, opts)
+      end
+    ]])
+    capture_line(screen, "<Space>oc", nil, "3lv2h", "a界é\tz")
+    local initial = screen:lua("return vim.g.selected_text")
+    screen:close()
+    eq("界é\t", initial)
   end)
 
   it("works in a buffer that is not org", function()
