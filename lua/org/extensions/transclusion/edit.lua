@@ -277,7 +277,7 @@ function M.write(b, sync)
       -- This runs in BufWriteCmd, where autocommands don't nest: the
       -- write hooks (inserted text left out, crypt) run through
       -- save_buffer.
-      ok, err = require("org.api").save_buffer(sb)
+      ok, err = require("org.api").save_buffer(sb, { interactive = true })
       wrote = ok
     end
     if not ok then

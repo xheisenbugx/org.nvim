@@ -80,14 +80,25 @@ M.agenda = require("org.api.agenda")
 
 --- Save changes to a named buffer through Org's write hooks. Since API 1.9.
 ---@param bufnr integer 0 for the current buffer
----@return boolean success
+---@param opts? { interactive?: boolean }
+---@return true? success
 ---@return string? error
-function M.save_buffer(bufnr)
+function M.save_buffer(bufnr, opts)
   local b = resolve_buf(bufnr)
   if not vim.api.nvim_buf_is_loaded(b) or vim.api.nvim_buf_get_name(b) == "" then
-    return false, "Expected a loaded buffer with a file name"
+    return nil, "Expected a loaded buffer with a file name"
   end
-  return utils.save_buffer(b)
+  local ok, saved, err
+  if opts and opts.interactive then
+    ok, saved, err = pcall(utils.save_buffer, b)
+  else
+    local _
+    ok, _, saved, err = utils.noninteractive(utils.save_buffer, b)
+  end
+  if not ok or not saved then
+    return nil, tostring(ok and err or saved)
+  end
+  return true
 end
 
 --- Read a resolved org.nvim configuration option by dot-separated path

@@ -9010,10 +9010,13 @@ API 1.9 added `api.save_buffer()`.
 Files ~
                                                            *org-api-files*
 api.agenda_files()          Absolute paths of the agenda files.
-api.save_buffer(bufnr)      Save a loaded, named buffer through Org's write
+api.save_buffer(bufnr, [opts])
+                            Save a loaded, named buffer through Org's write
                             hooks (0 means the current buffer). Returns true
                             on success, including when already clean, or
-                            false and a message on refusal or failure.
+                            nil and a message on refusal or failure.
+                            Set `opts.interactive` to allow prompts such as
+                            creating a parent directory. Since API 1.9.
 api.load([paths])           Read files: one path returns one file (nil and
                             an error when it can't be read), a list of
                             paths, globs or directories returns a list, and
