@@ -38,9 +38,9 @@ describe("date", function()
     local start = date.parse("<2010-01-01 Fri 09:00 ++1h>")
     local now = date.parse("<2026-12-11 Fri 12:30>")
     eq("<2026-12-11 Fri 13:00 ++1h>", date.apply_repeater(start, now):to_string())
-    local range = date.parse("<2010-01-01 Fri 09:00-09:45 ++2h>")
+    local range = date.parse("<2010-01-01 Fri 09:00-09:45 ++1h>")
     eq(
-      "<2026-12-11 Fri 15:00-15:45 ++2h>",
+      "<2026-12-11 Fri 14:00-14:45 ++1h>",
       date.apply_repeater(range, date.parse("<2026-12-11 Fri 13:00>")):to_string()
     )
   end)

@@ -1047,6 +1047,15 @@ function next_repeat(ts, now, today)
     -- org-auto-repeat-maybe advances at least once and strictly past
     -- now. Count complete hours directly, even after years of missed runs.
     if unit == "h" and ts:has_time() then
+      -- A skipped local time can shift the phase of a multi-hour
+      -- repeater. Normalize each occurrence, including a second date.
+      if n > 1 or ts.range_end then
+        local nxt = ts:add_with_range(n, unit)
+        while nxt:minutes() <= now:minutes() do
+          nxt = nxt:add_with_range(n, unit)
+        end
+        return nxt
+      end
       local count = math.max(1, floor((now:minutes() - ts:minutes()) / (60 * n)) + 1)
       return ts:add_with_range(count * n, unit)
     end
