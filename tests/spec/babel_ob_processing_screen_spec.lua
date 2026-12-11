@@ -103,10 +103,15 @@ describe("babel ob-screen", function()
     eq(3, #out)
     local l = vim.fn.readfile(dir .. "/term.log")
     ok(l[1]:match("^%-T org%-babel: " .. session .. " %-e %S+myscreen %-c /dev/null %-mS " .. session .. " sh$"))
-    ok(vim.wait(5000, function()
-      return vim.fn.filereadable(dir .. "/out") == 1
-    end))
-    eq({ "pasted" }, vim.fn.readfile(dir .. "/out"))
+    -- Redirection creates the file before echo writes its line.
+    local path = dir .. "/out"
+    ok(
+      vim.wait(5000, function()
+        return vim.fn.filereadable(path) == 1 and #vim.fn.readfile(path) > 0
+      end),
+      "screen did not write the pasted block's output"
+    )
+    eq({ "pasted" }, vim.fn.readfile(path))
   end)
 
   it("tests the setup (org-babel-screen-test)", function()
