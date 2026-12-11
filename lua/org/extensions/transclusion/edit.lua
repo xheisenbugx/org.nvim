@@ -55,6 +55,7 @@ local function float_config(o, lines, title)
   local h = math.max(3, math.min(maxh, #lines + 1, rows - 4))
   return {
     relative = "editor",
+    hide = false,
     row = math.floor((rows - h) / 2) - 1,
     col = math.floor((cols - w) / 2),
     width = w,
@@ -278,7 +279,10 @@ local function inline_attach(b, il)
   local function fit()
     update(b)
   end
-  api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, { group = il.augroup, buffer = b, callback = fit })
+  -- The keyword can move or disappear without scrolling its window.
+  for _, buf in ipairs({ b, il.buf }) do
+    api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, { group = il.augroup, buffer = buf, callback = fit })
+  end
   api.nvim_create_autocmd(
     { "WinScrolled", "WinResized", "VimResized", "BufWinEnter" },
     { group = il.augroup, callback = fit }
