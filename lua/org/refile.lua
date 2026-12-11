@@ -22,6 +22,7 @@ local M = {}
 ---@field bufnr? integer the target buffer
 ---@field lnum integer|nil headline line; nil = file top level
 ---@field raw? string the headline's text, to find it again when lines moved
+---@field id? string unique ID of a cached target
 ---@field olp? string[] outline path including the target itself
 ---@field level integer|nil
 ---@field label? string label shown in the prompt
@@ -127,6 +128,16 @@ local function outline_style()
     return false
   end
   return style
+end
+
+-- Only a drawer at the start of the section (possibly after planning)
+-- can supply an ID. Avoid forcing lazy section parsing for other targets.
+local function target_id(file, hl)
+  for row = hl.line + 1, math.min(hl.body_end, hl.line + 2) do
+    if file.lines[row]:match("^%s*:") then
+      return hl:id()
+    end
+  end
 end
 
 --- Heading text of a target (links shown by their description).
@@ -243,6 +254,7 @@ function M.targets(opts)
             path = path,
             -- the headline, to find it again when the cache is stale
             raw = key and hl.raw or nil,
+            id = key and target_id(f, hl) or nil,
           }
         end
       end
@@ -262,13 +274,23 @@ local function check_position(dest)
     return dest
   end
   local file = files.get_buffer(dest.bufnr or utils.load_buffer(dest.filename))
-  if file.lines[dest.lnum] == dest.raw then
-    return dest
-  end
+  local match
   for _, hl in ipairs(file.headlines) do
-    if hl.raw == dest.raw then
-      return vim.tbl_extend("force", dest, { lnum = hl.line })
+    local matches = dest.id and target_id(file, hl) == dest.id or not dest.id and hl.raw == dest.raw
+    if matches and not dest.id and dest.olp then
+      local path = hl:outline_path()
+      path[#path + 1] = hl:plain_title()
+      matches = vim.deep_equal(path, dest.olp)
     end
+    if matches then
+      if match then
+        error("Ambiguous refile target, give it a unique ID or disable the refile cache", 0)
+      end
+      match = hl.line
+    end
+  end
+  if match then
+    return vim.tbl_extend("force", dest, { lnum = match })
   end
   error("Invalid refile position, please clear the cache with `C-u C-u C-u C-c C-w' before refiling", 0)
 end
@@ -423,7 +445,7 @@ function M.pick_target(opts)
     if create == "confirm" and not utils.confirm('Create new node "' .. table.concat(new_nodes, "/") .. '"?') then
       return nil
     end
-    return M.create_nodes(best, new_nodes)
+    return M.create_nodes(check_position(best), new_nodes)
   end
   return utils.select(targets, {
     prompt = prompt,
@@ -756,7 +778,9 @@ function M.refile(target, opts)
   local ok, dbuf, dline
   if copy then
     local lines = utils.file_lines(bufnr, s, e)
-    ok, dbuf, dline = pcall(M.insert_subtree, lines, dest)
+    ok, dbuf, dline = pcall(function()
+      return M.insert_subtree(lines, check_position(dest))
+    end)
   else
     ok, dbuf, dline = pcall(M.move, {
       bufnr = bufnr,
@@ -839,6 +863,7 @@ M["goto"] = function()
   if not dest then
     return
   end
+  dest = check_position(dest)
   vim.cmd("normal! m'")
   local lnum = dest.lnum
   if not lnum then

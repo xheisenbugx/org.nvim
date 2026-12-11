@@ -3838,8 +3838,10 @@ shown by their heading (Emacs's org-refile-targets nil). Refile options:
                       (org-refile-use-cache): new headlines are not
                       offered until the cache is cleared with a count of
                       64 (C-u C-u C-u C-c C-w) or `:Org refile_cache_clear`;
-                      a cached target that moved is found again by its
-                      heading, one that is gone is an error
+                      a cached target is found again by its unique ID
+                      even after a rename or move. Without an ID, Org
+                      checks the heading and outline path.
+                      Missing or ambiguous targets stop the operation.
 
 <prefix>$       Archive the subtree. The location comes from the ARCHIVE
                 property, then `#+ARCHIVE:`, then `archive_location`
@@ -9912,7 +9914,8 @@ Differences from Emacs:
   but Emacs keeps it in memory and writes it on exit, so the last editor
   to save wins; files are sorted by name where Emacs keeps its hash order.
   The refile cache (`refile.use_cache`) keeps line numbers instead of
-  markers: a target whose headline moved is found again by its text, and
+  markers. A unique ID takes precedence over the heading and outline
+  path. Ambiguous targets are refused.
   C-0 C-c C-w (a count cannot be 0) is `:Org refile_cache_clear` or
   C-u C-u C-u C-c C-w. Agenda archives-mode and view toggles (`va`, `v[`,
   ...) stay on until toggled off.
