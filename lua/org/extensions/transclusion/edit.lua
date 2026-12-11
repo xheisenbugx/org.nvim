@@ -143,9 +143,10 @@ local function inline_config(il)
   if width < MIN_WIDTH then
     return nil
   end
-  -- screen lines of the keyword itself (it may wrap); its virtual lines
-  -- are not counted
-  local kw = api.nvim_win_text_height(il.win, { start_row = row - 1, end_row = row - 1 }).all
+  -- screen lines of the keyword itself (it may wrap): start_vcol leaves
+  -- out the virtual lines above it (another transclusion's), and its own
+  -- below it are not counted
+  local kw = api.nvim_win_text_height(il.win, { start_row = row - 1, start_vcol = 0, end_row = row - 1 }).all
   local folded = api.nvim_win_call(il.win, function()
     return vim.fn.foldclosed(row) ~= -1
   end)
