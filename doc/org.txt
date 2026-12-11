@@ -4377,6 +4377,7 @@ of the new value (an `id:`/`olp:` link), `delete`, `archive` and
 and keeps the text of the request in the THEFLAGGINGNOTE property. Applied
 requests are removed from the inbox; the others stay, with the error after
 their stars ("BAD REFERENCE", "BAD FLAG", or why the edit was refused).
+An archive request also stays in the inbox if writing the archive fails.
 Changed files get a `#+LAST_MOBILE_CHANGE:` line. `mobile.action_alist`
 adds actions: `{ name = function(data, old, new, target) end }` (raise an
 error to refuse).

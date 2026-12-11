@@ -361,6 +361,25 @@ describe("org-mobile", function()
     ok(mobile.tags_same({ "a", "b" }, { "b", "a" }))
   end)
 
+  it("keeps an archive request when the archive write fails", function()
+    dir = setup({ ["a.org"] = { "* Task", "* Keep" } })
+    utils.writefile(dir .. "/stage/mobileorg.org", { "* F(edit:archive) [[olp:a.org:Task][Task]]" })
+    local hooks = require("org.write_hooks")
+    local refused = false
+    hooks.register("review", {
+      pre = function(b)
+        if vim.api.nvim_buf_get_name(b):match("_archive$") then
+          refused = true
+          return false, "write refused"
+        end
+      end,
+    })
+    local counts = mobile.pull()
+    hooks.unregister("review")
+    eq(true, refused)
+    eq({ 1, true }, { counts.errors, read(dir .. "/org/from-mobile.org"):find("F(edit:archive)", 1, true) ~= nil })
+  end)
+
   it("shows and removes the flagging note from the FLAGGED agenda", function()
     dir = setup({ ["a.org"] = { "* Task :FLAGGED:", ":PROPERTIES:", ":THEFLAGGINGNOTE: Call\\nBob", ":END:" } })
     require("org.agenda").command("?")
