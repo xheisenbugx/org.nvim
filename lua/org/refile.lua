@@ -130,6 +130,16 @@ local function outline_style()
   return style
 end
 
+-- Only a drawer at the start of the section (possibly after planning)
+-- can supply an ID. Avoid forcing lazy section parsing for other targets.
+local function target_id(file, hl)
+  for row = hl.line + 1, math.min(hl.body_end, hl.line + 2) do
+    if file.lines[row]:match("^%s*:") then
+      return hl:id()
+    end
+  end
+end
+
 --- Heading text of a target (links shown by their description).
 local function heading_text(hl)
   return vim.trim(utils.link_descriptions(hl.title))
@@ -244,7 +254,7 @@ function M.targets(opts)
             path = path,
             -- the headline, to find it again when the cache is stale
             raw = key and hl.raw or nil,
-            id = key and hl:id() or nil,
+            id = key and target_id(f, hl) or nil,
           }
         end
       end
@@ -266,15 +276,17 @@ local function check_position(dest)
   local file = files.get_buffer(dest.bufnr or utils.load_buffer(dest.filename))
   local match
   for _, hl in ipairs(file.headlines) do
-    if dest.id and hl:id() == dest.id or not dest.id and hl.raw == dest.raw then
+    local matches = dest.id and target_id(file, hl) == dest.id or not dest.id and hl.raw == dest.raw
+    if matches and not dest.id and dest.olp then
       local path = hl:outline_path()
       path[#path + 1] = hl:plain_title()
-      if dest.id or not dest.olp or vim.deep_equal(path, dest.olp) then
-        if match then
-          error("Ambiguous refile target, give it a unique ID or disable the refile cache", 0)
-        end
-        match = hl.line
+      matches = vim.deep_equal(path, dest.olp)
+    end
+    if matches then
+      if match then
+        error("Ambiguous refile target, give it a unique ID or disable the refile cache", 0)
       end
+      match = hl.line
     end
   end
   if match then
@@ -433,7 +445,7 @@ function M.pick_target(opts)
     if create == "confirm" and not utils.confirm('Create new node "' .. table.concat(new_nodes, "/") .. '"?') then
       return nil
     end
-    return M.create_nodes(best, new_nodes)
+    return M.create_nodes(check_position(best), new_nodes)
   end
   return utils.select(targets, {
     prompt = prompt,
@@ -837,6 +849,7 @@ M["goto"] = function()
   if not dest then
     return
   end
+  dest = check_position(dest)
   vim.cmd("normal! m'")
   local lnum = dest.lnum
   if not lnum then
