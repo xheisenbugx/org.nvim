@@ -429,7 +429,13 @@ describe("site", function()
       ok(vim.uv.fs_stat(out .. "/examples/tutorial.html"))
       local index = table.concat(vim.fn.readfile(out .. "/index.html"), "\n")
       has(index, 'href="manual/index.html"')
-      has(index, 'href="assets/home.css"')
+      local function stylesheet(name)
+        local contents = table.concat(vim.fn.readfile(out .. "/assets/" .. name, "b"), "\n")
+        return "assets/" .. name .. "?v=" .. vim.fn.sha256(contents):sub(1, 12)
+      end
+      local shared = stylesheet("site.css")
+      has(index, 'href="' .. shared .. '"')
+      has(index, 'href="' .. stylesheet("home.css") .. '"')
       has(index, 'src="assets/landscape.webp"')
       has(index, 'id="search"')
       has(index:match('data%-bookmarks="([^"]+)"'), "-a-quick-tour")
@@ -462,7 +468,10 @@ describe("site", function()
       }) do
         local page = table.concat(vim.fn.readfile(out .. "/" .. path), "\n")
         has(page, 'class="shortcuts"')
-        has(page, "assets/field-logo.webp")
+        local prefix = path:find("/") and "../" or ""
+        has(page, 'href="' .. prefix .. shared .. '"')
+        -- Even with the previous release's CSS, the logo must fit the header.
+        has(page, 'src="' .. prefix .. 'assets/field-logo.webp" width="40" height="32"')
         has(page, 'class="icon theme"')
       end
       local tutorial = table.concat(vim.fn.readfile(out .. "/examples/tutorial.html"), "\n")

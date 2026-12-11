@@ -1015,7 +1015,12 @@ local function page_body(page, r)
     '<button class="icon menu" type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">'
       .. ICONS.menu
       .. "</button>",
-    '<a class="brand" href="' .. r .. 'index.html"><img src="' .. r .. LOGO .. '" alt="">org.nvim</a>',
+    '<a class="brand" href="'
+      .. r
+      .. 'index.html"><img src="'
+      .. r
+      .. LOGO
+      .. '" width="40" height="32" alt="">org.nvim</a>',
     '<nav class="shortcuts" aria-label="Documentation">',
     '<a href="' .. r .. 'guide.html">Guide</a>',
     '<a href="' .. r .. 'playground.html">Playground</a>',
@@ -1043,7 +1048,7 @@ local function page_body(page, r)
   }, "\n")
 end
 
-local function render_page(page)
+local function render_page(page, styles)
   local r = rel(page.path, "")
   return table.concat({
     "<!doctype html>",
@@ -1056,8 +1061,8 @@ local function render_page(page)
       .. "</title>",
     '<meta name="description" content="org.nvim: Emacs Org mode for Neovim, in pure Lua.">',
     '<link rel="icon" href="' .. r .. LOGO .. '">',
-    '<link rel="stylesheet" href="' .. r .. 'assets/site.css">',
-    page.group == "home" and '<link rel="stylesheet" href="assets/home.css">' or "",
+    '<link rel="stylesheet" href="' .. r .. styles["site.css"] .. '">',
+    page.group == "home" and '<link rel="stylesheet" href="' .. styles["home.css"] .. '">' or "",
     "<script>try{var t=localStorage.getItem('org-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>",
     '<script src="' .. r .. 'assets/site.js" defer></script>',
     table.concat(
@@ -1092,14 +1097,20 @@ local function write(path, text)
   written[path] = text
 end
 
-for _, p in ipairs(pages) do
-  write(p.path, render_page(p))
-end
+local styles = {}
 for _, f in ipairs(vim.fn.glob(root .. "/scripts/site/assets/*", false, true)) do
   local name = vim.fn.fnamemodify(f, ":t")
   local fh = assert(io.open(f, "rb"))
-  write("assets/" .. name, fh:read("*a"))
+  local contents = fh:read("*a")
   fh:close()
+  write("assets/" .. name, contents)
+  -- A cached stylesheet from the last release may not fit the new markup.
+  if name:match("%.css$") then
+    styles[name] = "assets/" .. name .. "?v=" .. vim.fn.sha256(contents):sub(1, 12)
+  end
+end
+for _, p in ipairs(pages) do
+  write(p.path, render_page(p, styles))
 end
 for path, text in pairs(playground_files) do
   write(path, text)
@@ -1130,6 +1141,7 @@ for path, text in pairs(written) do
       if not v:match("^%a[%w+.-]*:") and not v:match("^//") then
         checked = checked + 1
         local p, frag = v:match("^([^#]*)#?(.*)$")
+        p = p:gsub("%?.*$", "")
         local target = p == "" and path or normpath(vim.fn.fnamemodify(path, ":h") .. "/" .. p)
         if vim.fn.fnamemodify(path, ":h") == "." and p ~= "" then
           target = normpath(p)
