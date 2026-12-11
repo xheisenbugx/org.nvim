@@ -518,34 +518,34 @@ local function source_range(bufnr, lnum, range)
   return hl.line, hl.end_line
 end
 
---- Move a subtree (or given lines, or the region `src.range`) to `dest`.
----@param src { bufnr?: integer, lnum?: integer, lines?: string[], range?: integer[], save_destination?: boolean }
----@param dest org.RefileTarget
----@return integer bufnr
----@return integer lnum of the moved headline
-function M.move(src, dest)
-  dest = check_position(dest)
+local function move_tracked(src, dest, track)
   if src.lines then
-    return M.insert_subtree(src.lines, dest)
+    return M.insert_subtree(src.lines, check_position(dest))
   end
   local sbuf = src.bufnr or vim.api.nvim_get_current_buf()
   local s, e = source_range(sbuf, src.lnum or vim.api.nvim_win_get_cursor(0)[1], src.range)
   local lines = utils.file_lines(sbuf, s, e)
+  local source = assert(track.range(sbuf, s, e, { invalidate = true }))
+  dest = check_position(dest)
   local dbuf = dest.bufnr or utils.load_buffer(dest.filename)
+  local function current_range()
+    local first, last = source:rows()
+    if not first or not last or not vim.deep_equal(lines, utils.file_lines(sbuf, first, last)) then
+      error("Refile source changed; check the destination for a copy", 0)
+    end
+    return first, last
+  end
+  s, e = current_range()
   if dbuf == sbuf then
     if dest.lnum and dest.lnum >= s and dest.lnum <= e then
       error("Cannot refile to position inside the tree or region", 0)
     end
     -- the copy may land above or below the source: follow both
-    local mb, ml = marks.with(function(track)
-      local source = track.range(sbuf, s, e)
-      local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
-      local moved = track(b, l)
-      local s1, e1 = source:rows()
-      vim.api.nvim_buf_set_lines(sbuf, s1 - 1, e1, false, {})
-      return b, moved:lnum()
-    end)
-    return mb, ml
+    local b, l = M.insert_subtree(lines, { bufnr = dbuf, lnum = dest.lnum, prepend = dest.prepend })
+    local moved = track(b, l)
+    local s1, e1 = current_range()
+    vim.api.nvim_buf_set_lines(sbuf, s1 - 1, e1, false, {})
+    return b, moved:lnum()
   end
   local before = vim.api.nvim_buf_get_lines(dbuf, 0, -1, false)
   local modified = vim.bo[dbuf].modified
@@ -561,8 +561,22 @@ function M.move(src, dest)
       error("Refile target not saved, subtree kept: " .. err, 0)
     end
   end
+  -- Loading and saving the destination can run user callbacks.
+  s, e = current_range()
   vim.api.nvim_buf_set_lines(sbuf, s - 1, e, false, {})
   return b, l
+end
+
+--- Move a subtree (or given lines, or the region `src.range`) to `dest`.
+---@param src { bufnr?: integer, lnum?: integer, lines?: string[], range?: integer[], save_destination?: boolean }
+---@param dest org.RefileTarget
+---@return integer bufnr
+---@return integer lnum of the moved headline
+function M.move(src, dest)
+  local buf, line = marks.with(function(track)
+    return move_tracked(src, dest, track)
+  end)
+  return buf, line
 end
 
 --- Save a buffer that is not shown in any window (hidden target files).
