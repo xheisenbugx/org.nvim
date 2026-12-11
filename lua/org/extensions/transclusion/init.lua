@@ -386,9 +386,7 @@ function M.setup()
   reported = {}
   edit.on_written = on_written
   edit.later = later
-  edit.redraw = function(buf)
-    M.render(buf)
-  end
+  edit.redraw = M.render
   require("org.lazy").on_load("org.export.hooks", "transclusion", function(hooks)
     hooks.preprocessors.transclusion = M.export_preprocess
   end)
