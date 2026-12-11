@@ -31,12 +31,15 @@ local function run_all(lines)
         finished = true
       end,
     })
-    ok(
-      vim.wait(10000, function()
-        return finished
-      end, 20),
-      "block at line " .. b.start .. " did not finish"
-    )
+    if not vim.wait(10000, function()
+      return finished
+    end, 20) then
+      local jobs = {}
+      for key, sess in pairs(session.sessions) do
+        jobs[key] = { alive = sess.alive, job = sess.job, status = sess.job and vim.fn.jobwait({ sess.job }, 0)[1] }
+      end
+      error(("block %s did not finish (job status -1 means running): %s"):format(lines[b.start], vim.inspect(jobs)))
+    end
   end
 end
 

@@ -71,6 +71,15 @@ function M.watch_count()
   return n
 end
 
+--- Capture the last event per active watcher for timeout diagnostics.
+function M.watch_status()
+  local status = {}
+  for d, w in pairs(watchers) do
+    status[d] = { name = w.last_event, error = w.last_error }
+  end
+  return status
+end
+
 local function update_watchers()
   local want, n = {}, 0
   if opts().watch then
@@ -108,6 +117,8 @@ local function update_watchers()
       local entry = { handle = h, files = names }
       local ok = h
         and h:start(d, {}, function(err, fname)
+          entry.last_event = fname
+          entry.last_error = err
           if err then
             return
           end

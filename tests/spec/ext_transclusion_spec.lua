@@ -819,10 +819,24 @@ describe("transclusion", function()
   it("watches files that are not loaded", function()
     setup({ watch = true, debounce = 1 })
     local buf = open_notes(NOTES)
+    local registrations = T.watch_count()
+    local path = dir .. "/code.py"
+    local before = vim.uv.fs_stat(path)
     write("code.py", { "", "", "def f(z):", "    return z" })
-    vim.wait(3000, function()
+    local refreshed = vim.wait(3000, function()
       return (virt_text(buf)[4] or {})[2] == "│ def f(z):"
     end)
+    if not refreshed then
+      local after = vim.uv.fs_stat(path)
+      error(vim.inspect({
+        registered = registrations,
+        active = T.watch_count(),
+        before = before and before.mtime,
+        after = after and after.mtime,
+        events = T.watch_status(),
+        rendered = virt_text(buf)[4],
+      }))
+    end
     eq("│ def f(z):", virt_text(buf)[4][2])
   end)
 
