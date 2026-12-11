@@ -1,0 +1,383 @@
+/* A printed field guide. Search results inherit the documentation theme. */
+body {
+  --paper: #fcf9f0;
+  --green: #104c23;
+  --rust: #ad340c;
+  color: #151410;
+  background: var(--paper);
+  font: 400 1rem/1.4 var(--mono);
+}
+.landing {
+  max-width: 105rem;
+  margin: auto;
+  container-type: inline-size;
+}
+a,
+footer a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 0.075em;
+}
+a:hover {
+  color: var(--rust);
+}
+:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 3px;
+}
+header,
+nav,
+.wordmark,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  margin: 0 3.3%;
+  padding: 0.65cqi 1cqi;
+  border-bottom: 2px solid var(--green);
+  position: relative;
+  z-index: 1;
+}
+header a {
+  text-decoration: none;
+}
+.wordmark {
+  font-weight: 600;
+  font-size: max(1.55rem, 2.55cqi);
+  gap: 0.4cqi;
+}
+.wordmark img {
+  width: max(3.5rem, 5.8cqi);
+}
+nav {
+  gap: 2.9cqi;
+  font-size: max(1rem, 1.5cqi);
+}
+.github,
+.lesson {
+  color: var(--green);
+  font-weight: 600;
+}
+.github::after,
+.install::after,
+.lesson::after {
+  content: "";
+  display: inline-block;
+  width: 1.14em;
+  height: 1.14em;
+  margin-left: 0.34em;
+  vertical-align: -0.23em;
+  background: currentColor;
+  mask: url("arrow-right.svg") center / contain no-repeat;
+}
+.github::after {
+  mask-image: url("arrow-up-right.svg");
+}
+/* Expand over the navigation without moving the links or the hero. */
+.search {
+  position: static;
+  flex: none;
+  width: 5.25em;
+  height: 2.5rem;
+}
+.search input {
+  height: 100%;
+  appearance: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.search input:not(:focus)::-webkit-search-cancel-button {
+  display: none;
+}
+.search input::placeholder {
+  color: inherit;
+  font-size: inherit;
+  opacity: 1;
+}
+.search input:focus,
+#search-results {
+  position: absolute;
+  z-index: 1;
+  inset: 100% 0 auto auto;
+  width: min(100%, 34rem);
+  color: var(--fg);
+  background: var(--bg);
+  font: 500 1rem/1.5 var(--mono);
+  letter-spacing: normal;
+}
+.search input:focus {
+  top: 50%;
+  transform: translateY(-50%);
+  height: 2.5rem;
+  padding: 0 0.8rem;
+}
+#search-results {
+  top: calc(100% + 0.25rem);
+}
+#search-results a:hover {
+  color: var(--fg);
+}
+.skip:focus {
+  color: var(--fg);
+}
+
+.intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  isolation: isolate;
+  min-height: 37.7cqi;
+  padding-top: 3.2cqi;
+  background: var(--paper);
+  font-size: 1.5cqi;
+}
+.landscape {
+  position: absolute;
+  bottom: 2cqi;
+  width: 100%;
+  mix-blend-mode: multiply;
+  z-index: -1;
+}
+h1 {
+  font: 610 8.15cqi/1.12 var(--serif);
+  letter-spacing: -0.06em;
+  margin: 0;
+}
+h1 em {
+  color: var(--green);
+  font-weight: 440;
+}
+h1 span,
+.example b {
+  color: var(--rust);
+}
+.intro p {
+  font: 400 2.3cqi/1.35 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 0.4cqi 0 2.2cqi;
+}
+.install {
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+  font-size: 1.7cqi;
+  padding: 0.44em 1.6em;
+  border-radius: 3px;
+  margin-bottom: 1.15cqi;
+  text-decoration: none;
+}
+.install:hover {
+  background: #093618;
+  color: white;
+}
+
+/* The notebook and its corresponding agenda share a selected row. */
+.example {
+  margin: 0 4%;
+  border-top: 1px solid var(--green);
+  padding: 1.8cqi 0 1.55cqi;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  font-size: 1.8cqi;
+}
+.example section {
+  min-width: 0;
+  padding: 0 4.1cqi 0 1.35cqi;
+}
+.example .agenda {
+  border-left: 1px solid var(--green);
+  padding: 0 1.35cqi 0 4.1cqi;
+}
+.flow {
+  position: absolute;
+  left: 50%;
+  top: 59%;
+  transform: translate(-50%, -50%);
+  width: 2.6cqi;
+  padding: 0.7cqi 0;
+  background: var(--paper);
+}
+.example h2 {
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0 0 0.85em;
+  padding: 0 0.5em 0.45em;
+  font: 600 1em/1.25 var(--mono);
+  border-bottom: 1px solid;
+}
+.example h2 img {
+  width: 1.4em;
+}
+.example h3 {
+  font: 600 1em/1.45 var(--mono);
+  margin: 0 0 0.22em;
+  padding: 0 0.5em;
+}
+.example button {
+  position: relative;
+  margin: 0.25em 0.5em;
+  padding: 0;
+  display: block;
+  width: calc(100% - 1em);
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+.example b,
+.example strong {
+  font-weight: 600;
+}
+.plans h3 span,
+.plans button span {
+  color: var(--green);
+}
+.plans button {
+  padding-left: 1.65em;
+}
+.plans button::before {
+  content: "**";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 600;
+  color: var(--green);
+}
+.plans strong {
+  display: block;
+  padding-left: 0.45em;
+}
+.plans button span {
+  display: block;
+  margin: 0.08em 0 0.36em 0.5em;
+  font-size: 0.91em;
+}
+.plans button:last-child span {
+  margin-bottom: 0;
+}
+.plans time {
+  color: #151410;
+}
+.agenda button {
+  padding: 0 0.6em;
+  margin-top: 0.9em;
+}
+.agenda button + button {
+  margin-top: 0.45em;
+}
+.agenda time {
+  margin-right: 1em;
+}
+.plans [aria-pressed="true"] strong,
+.agenda [aria-pressed="true"] {
+  background: #fff2b2;
+}
+.example button:hover b {
+  text-decoration: underline;
+}
+.lesson {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 3.2cqi;
+  font-size: 1.6cqi;
+}
+footer {
+  margin: 0 4%;
+  max-width: none;
+  border-top: 1px solid var(--green);
+  color: var(--green);
+  flex-wrap: wrap;
+  padding: 2rem 0 3rem;
+  gap: 1rem;
+  font-size: max(0.9rem, 1.12cqi);
+}
+@media (max-width: 55rem) {
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  nav {
+    width: 100%;
+    gap: 0;
+    font-size: clamp(0.8rem, 3.65cqi, 1.1rem);
+  }
+  .github {
+    position: absolute;
+    top: 1rem;
+    right: 0;
+  }
+  .search {
+    margin: 0;
+  }
+  .search input:focus {
+    top: auto;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+  }
+  .intro {
+    padding: 6cqi 0 30cqi;
+    font-size: clamp(1rem, 3.85cqi, 1.35rem);
+  }
+  h1 {
+    width: 85%;
+    font-size: min(15cqi, 6rem);
+    line-height: 1;
+  }
+  h1 em {
+    white-space: nowrap;
+  }
+  .intro p {
+    font-size: clamp(1.18rem, 4.9cqi, 1.65rem);
+    max-width: 24em;
+    margin: 4cqi 6% 5cqi;
+  }
+  .install {
+    margin-bottom: 0.9rem;
+    font-size: 1.1em;
+    padding: 0.62em 1.5em;
+  }
+  .example {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    font-size: clamp(0.9rem, 4.25cqi, 1.45rem);
+    padding: 1.4em 0;
+  }
+  .example section,
+  .example .agenda {
+    border: 0;
+    padding: 0;
+    width: min(100%, 24em);
+  }
+  .plans button span {
+    margin-left: 0;
+    font-size: 0.88em;
+  }
+  .flow {
+    position: static;
+    transform: rotate(90deg);
+    width: 1.6em;
+    margin: 0.55em 0 1em;
+  }
+  .lesson {
+    font-size: clamp(0.95rem, 4.1cqi, 1.3rem);
+    margin-bottom: 2rem;
+  }
+  footer {
+    justify-content: flex-start;
+  }
+}

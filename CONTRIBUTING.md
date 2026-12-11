@@ -602,7 +602,8 @@ you change a mapped area, update its scenarios and feature file with it.
 The website at <https://org-nvim.com/> is generated, never
 edited by hand: [`scripts/site/build.lua`](scripts/site/build.lua) turns
 `doc/org.txt` into one page per chapter (help tags become anchors, `|links|`
-hyperlinks and `>lua` blocks highlighted code), renders `README.md`,
+hyperlinks and `>lua` blocks highlighted code), builds the homepage from
+`scripts/site/home.html`, renders `README.md` as `readme.html`,
 `docs/guide.md` (the setup and reference guide: installation, keys,
 options, integrations, extensions, roadmap) and `docs/parity-review.md`, scores `docs/parity/inventory.tsv`, lists the
 known differences from Emacs (the items of `:h org-differences`), publishes

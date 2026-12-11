@@ -7,6 +7,28 @@
   var root = document.body.getAttribute("data-root") || "";
   var html = document.documentElement;
 
+  var landing = document.querySelector(".landing");
+  if (landing) {
+    // Keep the same task highlighted in the file and its agenda view.
+    var tasks = landing.querySelectorAll("[data-task]");
+    tasks.forEach(function (task) {
+      task.addEventListener("click", function () {
+        tasks.forEach(function (row) {
+          row.setAttribute("aria-pressed", row.dataset.task === task.dataset.task);
+        });
+      });
+    });
+
+    // The homepage used to be the README. Keep bookmarks to its sections.
+    var bookmarks = landing.dataset.bookmarks.split(" ");
+    function followBookmark() {
+      var id = location.hash.slice(1);
+      if (id && bookmarks.indexOf(id) !== -1) location.replace("readme.html" + location.hash);
+    }
+    followBookmark();
+    window.addEventListener("hashchange", followBookmark);
+  }
+
   // Theme ------------------------------------------------------------------
   function systemDark() {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -51,6 +73,12 @@
   var input = document.getElementById("search");
   var list = document.getElementById("search-results");
   if (!input || !list) return;
+  if (landing) {
+    // The collapsed field is just wide enough for the shortcut hint.
+    input.addEventListener("blur", function () {
+      input.value = "";
+    });
+  }
   var index = null;
   var loading = false;
   var selected = -1;

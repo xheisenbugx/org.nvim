@@ -566,6 +566,7 @@ function M.build(root, opts)
       .. "</strong> exercises</li><li><strong>"
       .. math.max(1, math.floor(total_s / 60 + 0.5))
       .. "</strong> minutes</li><li>Nothing to install</li></ul>",
+    '<a class="pg-cta pg-start" href="#lesson-basics">Start with the basics</a>',
     -- shown by the script when this browser has watched something
     '<div class="pg-resume" hidden><button type="button" class="pg-continue">'
       .. '<span class="pg-continue-label">Continue where you left off</span>'
@@ -769,7 +770,7 @@ function M.build(root, opts)
   b[#b + 1] = '<div class="pg-install"><div><h2 id="install">Ready for the real thing?</h2>'
     .. "<p>Install org.nvim and run <code>:Org tutor</code>: the same lessons, in your editor, with "
     .. "every exercise checked as you do it.</p></div>"
-    .. '<a class="pg-cta" href="index.html#-install-in-30-seconds">Install org.nvim</a></div>'
+    .. '<a class="pg-cta" href="readme.html#-install-in-30-seconds">Install org.nvim</a></div>'
   return { body = table.concat(b, "\n"), files = files }
 end
 
