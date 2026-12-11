@@ -1021,11 +1021,14 @@ agenda over a generated corpus (`gen.agenda_corpus` in
 `tests/helpers/gen.lua`: 200 files, 50,000 headlines with TODO keywords,
 priorities, tags, SCHEDULED and DEADLINE dates around 2026-05-13 with
 times, repeaters and warnings, habits, properties, clocks and plain
-timestamps, the same every time). Each measurement runs in a new Neovim
-with throwaway data and cache directories, `agenda.index.background` and
-`watch` off, but the last row: the week once the background parse
-started at startup (`agenda.index.start = "startup"`) is done, the first
-agenda of a session that waited a moment. `tests/spec/bench_spec.lua`
+timestamps, the same every time). Each run uses throwaway data and cache
+directories. The cold timings separate file discovery, reads, parsing,
+index records, item collection and rendering. Background indexing runs
+only for the views requested during and after startup indexing. The edit
+measurement includes the file write through the first headless redraw
+and checks that the agenda contains the new task. The report includes
+nearest-rank p95, distinct files reparsed and the change in Lua heap
+after five open/close cycles and garbage collection. `tests/spec/bench_spec.lua`
 runs it on a tiny corpus so that it keeps working. Numbers from Neovim 0.13.0-dev on an Apple M1
 Ultra (20 threads, 128 GB, macOS 26, load average about 10 from other
 jobs), medians of 5:
