@@ -573,9 +573,10 @@ end
 ---@return integer bufnr
 ---@return integer lnum of the moved headline
 function M.move(src, dest)
-  return marks.with(function(track)
+  local buf, line = marks.with(function(track)
     return move_tracked(src, dest, track)
   end)
+  return buf, line
 end
 
 --- Save a buffer that is not shown in any window (hidden target files).
