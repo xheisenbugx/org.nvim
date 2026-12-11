@@ -25,10 +25,20 @@ describe("make bench", function()
     local r = vim.json.decode(lines[#lines])
     eq(3, r.files)
     eq(120, r.headlines)
+    eq(1, r.reparsed)
+    eq("number", type(r.heap_kib))
     for _, key in ipairs({
       "setup_ms",
       "open_ms",
       "cold_week",
+      "discovery",
+      "reads",
+      "parse",
+      "index_records",
+      "items",
+      "render",
+      "indexing_week",
+      "edit_frame",
       "warm_week",
       "hot_week",
       "tags",
@@ -36,6 +46,7 @@ describe("make bench", function()
       "refresh",
       "background_week",
     }) do
+      ok(r.p95_ms[key] >= r.ms[key])
       ok(type(r.ms[key]) == "number" and r.ms[key] > 0, key .. ": " .. vim.inspect(r.ms[key]))
     end
   end)
