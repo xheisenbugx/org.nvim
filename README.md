@@ -369,8 +369,9 @@ by topic, with each command's Vim and Emacs keys on one row.
   and the roadmap.
 - **The manual**: `:h org.nvim` ([`doc/org.txt`](doc/org.txt)); every
   option is under `:h org-config`.
-- **[The documentation website](https://org-nvim.com/)**: the manual, the
-  guide, the examples and the parity scorecard, searchable.
+- **[The documentation website](https://org-nvim.com/)**: see how a task
+  appears in the agenda, open the scheduling lesson, or search the manual, the
+  guide, the examples and the parity scorecard.
 - **[FAQ](https://org-nvim.com/manual/org-faq.html)** (`:h org-faq`) and
   **[Migrating from nvim-orgmode](https://org-nvim.com/manual/org-migrate.html)**
   (`:h org-migrate`, with `:Org migrate_config` to convert your setup).

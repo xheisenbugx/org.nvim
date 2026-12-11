@@ -1,0 +1,59 @@
+<div class="landing" data-bookmarks="{{bookmarks}}">
+  <header>
+    <a class="wordmark" href="index.html"><img src="assets/field-logo.webp" width="300" height="241" alt="">org.nvim</a>
+    <nav aria-label="Site">
+      <a href="guide.html">Guide</a>
+      <a href="playground.html">Playground</a>
+      <a href="manual/index.html">Manual</a>
+      {{search}}
+      <a class="github" href="{{github}}">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <section class="intro" aria-labelledby="title">
+      <img class="landscape" src="assets/landscape.webp" width="2146" height="733" alt="">
+      <h1 id="title">Your day in <em>plain text</em><span>.</span></h1>
+      <p>Org mode brings notes, tasks, and an agenda to Neovim.</p>
+      <a class="install" href="readme.html#-install-in-30-seconds">Get started</a>
+      <a href="playground.html">Try the playground</a>
+    </section>
+
+    <div class="example" role="group" aria-label="Choose a task to highlight it in both the outline and the agenda">
+      <section class="plans">
+        <h2><img src="assets/file-text.svg" alt="">plans.org</h2>
+        <h3><span>*</span> Field notes</h3>
+        <button type="button" data-task="camera" aria-pressed="true">
+          <strong><b>TODO</b> Pack camera</strong>
+          <span>SCHEDULED: <time datetime="2026-12-11T08:00">&lt;2026-12-11 Fri 08:00&gt;</time></span>
+        </button>
+        <button type="button" data-task="ridge" aria-pressed="false">
+          <strong><b>TODO</b> Walk the ridge</strong>
+          <span>SCHEDULED: <time datetime="2026-12-11T10:00">&lt;2026-12-11 Fri 10:00&gt;</time></span>
+        </button>
+      </section>
+      <img class="flow" src="assets/arrow-right.svg" alt="">
+      <section class="agenda">
+        <h2><img src="assets/calendar-blank.svg" alt="">Agenda</h2>
+        <h3>Friday, 11 December 2026</h3>
+        <button type="button" data-task="camera" aria-pressed="true">
+          <time datetime="08:00">08:00</time> <b>TODO</b> Pack camera
+        </button>
+        <button type="button" data-task="ridge" aria-pressed="false">
+          <time datetime="10:00">10:00</time> <b>TODO</b> Walk the ridge
+        </button>
+      </section>
+    </div>
+    <a class="lesson" href="playground.html#workflow-2-2">See how scheduling works</a>
+  </main>
+
+  <footer>
+    <a href="readme.html">Project overview</a>
+    <a href="examples/tutorial.html">Examples</a>
+    <a href="manual/org-migrate.html">Migration</a>
+    <a href="parity/index.html">Emacs parity</a>
+    <a href="parity/differences.html">Differences</a>
+    <a href="extensions.html">Extensions status</a>
+    <a href="{{github}}/releases">Releases</a>
+  </footer>
+</div>
