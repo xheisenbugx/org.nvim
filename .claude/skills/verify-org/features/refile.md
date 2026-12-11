@@ -49,6 +49,7 @@ cancels):` below. Type the number, then `<CR>`.
   another file that isn't shown in a window, and the archive file
   (`archive_subtree_save_file`, "from_org" by default). Check the source
   with `expect.file` only after a `{ cmd = "write" }` step.
+- A target visible in another tab stays unsaved. Check its draft in the buffer and the original text on disk.
 - The default targets are the current buffer's level-1 headings
   (Emacs's `org-refile-targets` nil). To offer another file, set
   `refile = { targets = { { files = "{{dir}}/projects.org", max_level = 1 } } }`

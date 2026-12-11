@@ -306,6 +306,21 @@ describe("refile", function()
     eq({ "* A", "* B", "** some text", "more" }, buf_lines(buf))
   end)
 
+  it("leaves another tab's pending edits unsaved", function()
+    local dir = setup_files({ "* Move" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    vim.cmd("tabedit " .. vim.fn.fnameescape(d))
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { "private draft" })
+    vim.cmd("tabprevious")
+    ok(refile.refile({ bufnr = s, lnum = 1 }, { dest = { filename = d, lnum = 1 } }))
+    local b = utils.find_buffer(d)
+    vim.cmd("tabnext")
+    vim.cmd("tabclose!")
+    eq({ "* Target" }, utils.readfile(d))
+    eq(true, vim.bo[b].modified)
+  end)
+
   it("copies with a count of 3 and refiles under the clocked task with 2", function()
     local dir = setup_files({ "* Task", "* Note", "* Other" }, { "* X" })
     local p = dir .. "/a.org"
