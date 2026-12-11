@@ -1044,17 +1044,15 @@ function next_repeat(ts, now, today)
   if r.type == "+" then
     return ts:add_with_range(n, unit)
   elseif r.type == "++" then
+    -- org-auto-repeat-maybe advances at least once and strictly past
+    -- now. Count complete hours directly, even after years of missed runs.
+    if unit == "h" and ts:has_time() then
+      local count = math.max(1, floor((now:minutes() - ts:minutes()) / (60 * n)) + 1)
+      return ts:add_with_range(count * n, unit)
+    end
     local nxt = ts:add_with_range(n, unit)
     local guard = 0
-    local cmp_day = not ts:has_time() or unit ~= "h"
-    while guard < 100000 do
-      if cmp_day then
-        if nxt:days() > today:days() then
-          break
-        end
-      elseif nxt:minutes() > now:minutes() then
-        break
-      end
+    while guard < 100000 and nxt:days() <= today:days() do
       nxt = nxt:add_with_range(n, unit)
       guard = guard + 1
     end
