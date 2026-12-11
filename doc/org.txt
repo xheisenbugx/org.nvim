@@ -4373,8 +4373,9 @@ to remove the FLAGGED tag and the note. <C-c><C-x><CR>g pulls,
 
 Requests look like `* F(edit:todo) [[id:ID][title]]` with `** Old value` and
 `** New value` children. Edits of `todo` (the value "DONEARCHIVE" marks the
-entry done and archives it), `tags`, `priority`, `heading` and `body` are
-applied only when the entry still has the old value (or the new one);
+entry done and runs `archive_default_command`, so `set_tag` leaves it in
+place), `tags`, `priority`, `heading` and `body` are applied only when the
+entry still has the old value (or the new one);
 `mobile.force_mobile_change` (true or a list of those kinds) applies them
 anyway. `addheading` adds a child, `refile` moves the subtree to the entry
 of the new value (an `id:`/`olp:` link). As in |org-refile|, a move into
@@ -4383,6 +4384,7 @@ the subtree itself is refused. `delete`, `archive` and
 and keeps the text of the request in the THEFLAGGINGNOTE property. Applied
 requests are removed from the inbox; the others stay, with the error after
 their stars ("BAD REFERENCE", "BAD FLAG", or why the edit was refused).
+An archive request also stays in the inbox if writing the archive fails.
 Changed files get a `#+LAST_MOBILE_CHANGE:` line. `mobile.action_alist`
 adds actions: `{ name = function(data, old, new, target) end }` (raise an
 error to refuse).

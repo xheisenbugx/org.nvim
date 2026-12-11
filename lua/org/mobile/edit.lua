@@ -209,6 +209,22 @@ function M.locate_entry(link, refile)
   return found and { bufnr = bufnr, lnum = found.line } or nil
 end
 
+-- org-mobile-apply removes a request unless the action raises an error.
+-- The interactive archiver instead reports a failed write and returns nil.
+local function archive(target, default)
+  local actions = require("org.archive")
+  local action = default and actions.archive_subtree_default or actions.archive_subtree
+  local result = action(target)
+  -- A custom command may return nothing on success.
+  if
+    result == false
+    or (not result and not (default and type(require("org.config").opts.archive_default_command) == "function"))
+  then
+    error("Archive failed", 0)
+  end
+  return true
+end
+
 --- Apply an edit from the mobile application to the entry at target
 --- (org-mobile-edit). `what` is "todo", "tags", "priority", "heading",
 --- "body", "addheading", "refile", "delete", "archive" or
@@ -225,8 +241,10 @@ function M.edit(what, old, new, target)
     local current = hl and hl.todo
     if new == "DONEARCHIVE" then
       local todo_cfg = files.get_buffer(bufnr).settings.todo
-      require("org.todo").change_state(target, todo_cfg:first_done(current), { inhibit_note = true })
-      require("org.archive").archive_subtree(target)
+      if not require("org.todo").change_state(target, todo_cfg:first_done(current), { inhibit_note = true }) then
+        error("Could not mark entry done before archiving", 0)
+      end
+      return archive(target, true)
     elseif new == current then
       return true
     elseif current == old or forced("todo") then
@@ -312,10 +330,11 @@ function M.edit(what, old, new, target)
     vim.api.nvim_buf_set_lines(bufnr, hl.line - 1, subtree_end(lines, hl.line) - 1, false, {})
     return true
   elseif what == "archive" then
-    require("org.archive").archive_subtree(target)
-    return true
+    return archive(target)
   elseif what == "archive-sibling" then
-    require("org.archive").archive_to_sibling(target)
+    if not require("org.archive").archive_to_sibling(target) then
+      error("Archive to sibling failed", 0)
+    end
     return true
   elseif what == "body" then
     if not hl then
