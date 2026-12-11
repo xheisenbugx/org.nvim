@@ -120,6 +120,81 @@ describe("caldav: from the calendar", function()
   before_each(before)
   after_each(after)
 
+  it("does not treat an unsaved pull as a subsequent local deletion", function()
+    srv:put(
+      "work",
+      "a.ics",
+      event("uid-a", { "SUMMARY:Design review", "DTSTART:20261112T150000Z", "DTEND:20261112T160000Z" })
+    )
+    setup()
+    vim.fn.writefile({ "* Notes" }, path)
+    local hooks = require("org.write_hooks")
+    hooks.register("review", {
+      pre = function(b)
+        if b == buf() then
+          return false, "write refused"
+        end
+      end,
+    })
+    local first = run(true)
+    hooks.unregister("review")
+    eq({ "* Notes" }, vim.fn.readfile(path))
+    vim.api.nvim_buf_delete(buf(), { force = true })
+    local second = run(true)
+    eq({ false, 0, 1, true }, {
+      first.failed == nil and #first.errors == 0,
+      second.deleted_remote,
+      second.pulled,
+      srv:get("work", "a.ics") ~= nil,
+    })
+  end)
+
+  it("does not roll back a server edit after the local write fails", function()
+    local function put(title)
+      srv:put(
+        "work",
+        "a.ics",
+        event("uid-a", { "SUMMARY:" .. title, "DTSTART:20261112T150000Z", "DTEND:20261112T160000Z" })
+      )
+    end
+    setup({ delete_remote = "ask", delete_local = "ask" })
+    put("Old")
+    eq(1, run(true).pulled)
+    put("New")
+    local hooks = require("org.write_hooks")
+    hooks.register("review", {
+      pre = function(b)
+        if b == buf() then
+          return false, "write refused"
+        end
+      end,
+    })
+    run(true)
+    hooks.unregister("review")
+    eq("* Old", vim.fn.readfile(path)[1])
+    -- Lose any unsaved buffer state, as after restarting the editor.
+    vim.api.nvim_buf_delete(buf(), { force = true })
+    local retry = run(true)
+    eq({ 0, true, "* New" }, { retry.pushed, has(stored("a.ics"), "SUMMARY:New"), vim.fn.readfile(path)[1] })
+  end)
+
+  it("retries a failed save even when the pull is already in the buffer", function()
+    srv:put("work", "a.ics", event("uid-a", { "SUMMARY:Meeting", "DTSTART:20261112T150000Z" }))
+    setup()
+    vim.fn.writefile({ "* Notes" }, path)
+    local b = buf()
+    vim.bo[b].readonly = true
+    local first = run(true)
+    ok(first.failed)
+    eq({ "* Notes" }, vim.fn.readfile(path))
+    vim.bo[b].readonly = false
+    eq(nil, run(true).failed)
+    eq(org(), vim.fn.readfile(path))
+    eq(1, #vim.tbl_filter(function(l)
+      return l == "* Meeting"
+    end, org()))
+  end)
+
   it("adds the calendar's events to the inbox as headings", function()
     srv:put(
       "work",

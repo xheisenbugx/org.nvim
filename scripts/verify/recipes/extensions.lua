@@ -138,6 +138,48 @@ return {
     },
   },
   {
+    name = "vetoed calendar saves retry after reopening",
+    files = { ["calendar.org"] = { "* Inbox" } },
+    open = "calendar.org",
+    width = 220,
+    setup = {
+      extensions = {
+        caldav = {
+          calendars = {
+            { name = "Home", url = "http://dav.test/dav/calendars/me/home/", inbox = "{{dir}}/calendar.org" },
+          },
+          timezone = "UTC",
+          state_dir = "{{dir}}/state",
+        },
+      },
+    },
+    steps = {
+      {
+        note = "a stand-in for the server answers inside the child: nothing goes on the network",
+        lua = [[
+          local file = vim.api.nvim_get_runtime_file("tests/support/caldav_server.lua", false)[1]
+          local srv = dofile(file).new()
+          srv:calendar("home")
+          srv:put("home", "a.ics", table.concat({
+            "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:uid-a", "SUMMARY:Design review",
+            "DTSTART:20261015T150000Z", "DTEND:20261015T160000Z", "LOCATION:Room 4",
+            "ATTENDEE:mailto:ana@example.com", "END:VEVENT", "END:VCALENDAR",
+          }, "\r\n") .. "\r\n")
+          require("org.extensions.caldav.http").transport = srv:transport()
+          _G.__caldav = srv
+        ]],
+      },
+      { lua = [[require("org.write_hooks").register("veto", { pre = function() return false,"save refused" end })]] },
+      { cmd = "Org caldav_sync", expect = { screen = "save refused" } },
+      { expect = { file = { "calendar.org", lines = { "* Inbox" } } } },
+      { lua = [[require("org.write_hooks").unregister("veto"); vim.cmd("edit!")]] },
+      {
+        cmd = "Org caldav_sync",
+        expect = { screen = "1 from the calendar", file = { "calendar.org", "Design review" } },
+      },
+    },
+  },
+  {
     name = "caldav: a sync brings events in, sends changes back and asks before deleting",
     files = { ["calendar.org"] = { "* Dentist", "<2026-10-14 Wed 09:00-09:30>" } },
     open = "calendar.org",

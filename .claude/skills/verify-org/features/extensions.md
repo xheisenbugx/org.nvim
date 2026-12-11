@@ -116,6 +116,7 @@ Checklist (`extensions = { checklist = true }`), a repeating TODO with
   command stays in the message area on the first slide.
 - The kanban float covers the buffer but the status line under it still
   names the org file.
+- CalDAV retries a failed pull after reopening. Check the saved file and the server, since unsaved text can still be visible.
 - CalDAV: the sync is asynchronous, so the `:Org caldav_sync` step
   returns at once; put the `expect` on that step (it waits) rather than
   reading the buffer right after. Property drawers are folded on screen:
