@@ -68,3 +68,4 @@ then the headline.
   snapshots (`tests/spec/screen_snapshot_spec.lua`), and the lines of a
   view by real Emacs output (`tests/spec/emacs_agenda_parity_spec.lua`).
   The recipe checks a user's path through it; it doesn't replace them.
+- When testing a replacement that preserves modification time and size, keep the file unopened so the agenda reads from disk.

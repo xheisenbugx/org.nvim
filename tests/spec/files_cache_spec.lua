@@ -57,6 +57,18 @@ describe("files read from disk", function()
     eq(2, #files.get(path).headlines)
   end)
 
+  it("notices a same-size external replacement even when mtime is preserved", function()
+    local path = vim.fn.tempname() .. ".org"
+    write(path, "* TODO Task\n")
+    fix_mtime(path)
+    eq("TODO", files.get(path, { index = true }).headlines[1].todo)
+    local replacement = vim.fn.tempname() .. ".org"
+    write(replacement, "* DONE Task\n")
+    fix_mtime(replacement)
+    assert(vim.uv.fs_rename(replacement, path))
+    eq("DONE", files.get(path, { index = true }).headlines[1].todo)
+  end)
+
   it("drops the cached parse when org writes the file", function()
     local path = vim.fn.tempname() .. ".org"
     write(path, "* One\n")

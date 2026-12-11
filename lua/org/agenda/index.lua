@@ -232,16 +232,7 @@ end
 -- Entries
 ---------------------------------------------------------------------------
 
----@param a uv.fs_stat.result
----@param b uv.fs_stat.result
----@return boolean
-local function same_stat(a, b)
-  return a.size == b.size
-    and a.mtime.sec == b.mtime.sec
-    and a.mtime.nsec == b.mtime.nsec
-    and a.ctime.sec == b.ctime.sec
-    and a.ctime.nsec == b.ctime.nsec
-end
+local same_stat = utils.same_stat
 
 ---@param e any
 ---@param st uv.fs_stat.result

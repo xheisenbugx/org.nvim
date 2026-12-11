@@ -2104,7 +2104,10 @@ Agenda index                                                *org-agenda-index*
 
 With many agenda files, most of the time of the first agenda view goes
 into parsing them. Emacs has nothing like it; it changes when the files
-are parsed, never what a view shows. Options under `agenda.index`:
+are parsed, never what a view shows. The in-memory cache checks file
+identity, size, modification time and change time on disk, including
+when a sync tool preserves the modification time.
+Options under `agenda.index`:
 
   enabled        true    false: agenda files are parsed when a view needs
                          them, as without an index.
