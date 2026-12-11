@@ -129,6 +129,31 @@ return {
     },
   },
   {
+    name = "retrying a failed write keeps transclusions out of the file",
+    files = { ["notes.org"] = { "* Notes", "#+transclude: [[file:src.org]]" }, ["src.org"] = { "Shown only" } },
+    open = "notes.org",
+    setup = { extensions = { transclusion = { mode = "materialized", watch = false } } },
+    steps = {
+      { expect = { buffer = "Shown only" } },
+      {
+        lua = [[
+          local id = vim.api.nvim_create_autocmd("BufWritePre", {buffer=0, command="throw 'stop'"})
+          local ok = pcall(vim.cmd,"silent write")
+          vim.api.nvim_del_autocmd(id)
+          assert(not ok)
+          vim.cmd("silent write")
+        ]],
+        allow_error = true,
+      },
+      {
+        expect = {
+          buffer = "Shown only",
+          file = { "notes.org", lines = { "* Notes", "#+transclude: [[file:src.org]]" } },
+        },
+      },
+    },
+  },
+  {
     name = "present: slides from the headlines, next and quit",
     files = {
       ["talk.org"] = {
