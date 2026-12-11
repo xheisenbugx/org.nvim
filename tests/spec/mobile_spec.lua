@@ -147,6 +147,32 @@ describe("org-mobile", function()
     ok(text:find(":ORIGINAL_ID: olp:a.org:Project/Sub%3A task%2Fx\n", 1, true), text)
   end)
 
+  it("keeps incoming mobile captures even if an agenda file has the reserved name", function()
+    dir = setup({ ["a.org"] = { "* Normal" }, ["mobileorg.org"] = { "* Local" } })
+    config.opts.mobile.files = { "mobileorg.org" }
+    local stage = dir .. "/stage/mobileorg.org"
+    utils.writefile(stage, { "* Incoming" })
+    eq(false, mobile.push())
+    eq({ "* Incoming" }, vim.fn.readfile(stage))
+  end)
+
+  it("rejects a pull whose inbox is the staged capture file", function()
+    dir = setup({ ["a.org"] = { "* Normal" } })
+    local stage = dir .. "/stage/mobileorg.org"
+    config.opts.mobile.inbox_for_pull = stage
+    utils.writefile(stage, { "* Incoming" })
+    mobile.pull()
+    eq({ "* Incoming" }, vim.fn.readfile(stage))
+  end)
+
+  it("rejects duplicate staged names before overwriting any output", function()
+    dir = setup({ ["a.org"] = { "* Local" } })
+    utils.writefile(dir .. "/a.org", { "* External" })
+    config.opts.mobile.files = { "a.org", dir .. "/a.org" }
+    eq(false, mobile.push())
+    eq(0, vim.fn.filereadable(dir .. "/stage/a.org"))
+  end)
+
   it("lists the staged files relative to org_directory", function()
     dir = setup({ ["a.org"] = { "* A" }, ["b.org"] = { "* B" }, ["skip.org"] = { "* S" } })
     vim.fn.mkdir(dir .. "/org/sub", "p")
