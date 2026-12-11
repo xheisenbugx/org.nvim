@@ -6,18 +6,32 @@
 --- disk. Every transclusion of that source is then shown again. With
 --- `live`, the text goes into the source buffer as you type (loaded for
 --- the purpose when it isn't), like org-transclusion-live-sync.
+---
+--- With `window = "inline"` the float lies where the virtual lines of the
+--- keyword are drawn: they make way for it, leaving their indentation and
+--- border beside it, for as many screen lines as its text takes.
 
 local source = require("org.extensions.transclusion.source")
 local utils = require("org.utils")
 
+local api = vim.api
+
 local M = {}
 
---- edit buffer -> { path, bufnr, first, last, orig, spec, ctx, live }
+--- edit buffer -> { path, bufnr, first, last, orig, spec, ctx, live, o, title, inline }
 M.edits = {}
+
+--- Marks of the keywords edited inline: the room made for the float.
+M.ns = api.nvim_create_namespace("org_transclusion_edit")
 
 --- Called with the source path after a write (set by init.lua).
 ---@type fun(path: string|nil, bufnr: integer|nil)
 M.on_written = function() end
+
+--- Called with a buffer whose transclusions are to be drawn again (set by
+--- init.lua).
+---@type fun(buf: integer)
+M.redraw = function() end
 
 --- Debounced call (set by init.lua): later(key, fn).
 ---@type fun(key: string, fn: function)
@@ -41,6 +55,7 @@ local function float_config(o, lines, title)
   local h = math.max(3, math.min(maxh, #lines + 1, rows - 4))
   return {
     relative = "editor",
+    hide = false,
     row = math.floor((rows - h) / 2) - 1,
     col = math.floor((cols - w) / 2),
     width = w,
@@ -53,13 +68,249 @@ local function float_config(o, lines, title)
   }
 end
 
---- Open the source of `res` for editing.
+---------------------------------------------------------------------------
+-- Inline editing
+---------------------------------------------------------------------------
+
+---@class org.transclusion.Anchor
+---@field win integer window showing the keyword
+---@field buf integer buffer of the keyword
+---@field row integer 1-based row of the keyword
+---@field prefix table[] virtual text chunks left of the transcluded text (indentation and border)
+---@field width integer width of `prefix` in cells
+
+---@class org.transclusion.Inline: org.transclusion.Anchor
+---@field mark integer extmark (in `M.ns`) on the keyword holding the room for the float
+---@field hint table[] virtual text at the end of the keyword line
+---@field float? integer the edit window
+---@field augroup? integer autocommands keeping the float in place
+
+-- Narrowest inline float; a narrower text area gets the centered float.
+local MIN_WIDTH = 20
+
+--- Whether the transclusion on 1-based `row` of `buf` is edited inline:
+--- its virtual lines are then not drawn.
+---@param buf integer
+---@param row integer
+---@return boolean
+function M.editing(buf, row)
+  -- a mark whose keyword line was deleted sits on the next line: invalid
+  for _, m in ipairs(api.nvim_buf_get_extmarks(buf, M.ns, { row - 1, 0 }, { row - 1, -1 }, { details = true })) do
+    if not m[4].invalid then
+      return true
+    end
+  end
+  return false
+end
+
+-- 1-based row of the keyword of `il`, or nil when its line was deleted
+local function inline_row(il)
+  if not api.nvim_buf_is_valid(il.buf) then
+    return nil
+  end
+  local pos = api.nvim_buf_get_extmark_by_id(il.buf, M.ns, il.mark, { details = true })
+  if pos[1] and not pos[3].invalid then
+    return pos[1] + 1
+  end
+end
+
+-- Make room for `n` screen lines under the keyword: blank virtual lines
+-- keeping the indentation and border of the virtual lines they stand for.
+local function reserve(il, row, n)
+  local virt = {}
+  for i = 1, n do
+    virt[i] = il.prefix
+  end
+  il.mark = api.nvim_buf_set_extmark(il.buf, M.ns, row - 1, 0, {
+    id = il.mark,
+    virt_lines = virt,
+    virt_text = il.hint,
+    virt_text_pos = "eol",
+    hl_mode = "combine",
+    invalidate = true,
+  })
+end
+
+-- Where the float of `il` goes, with the screen lines below the keyword
+-- in its window (0 when the keyword is out of view or folded); nil when
+-- the keyword is gone or its window can't hold the float.
+local function inline_config(il)
+  local row = inline_row(il)
+  if not row or not api.nvim_win_is_valid(il.win) or api.nvim_win_get_buf(il.win) ~= il.buf then
+    return nil
+  end
+  local info = vim.fn.getwininfo(il.win)[1]
+  local width = info.width - info.textoff - il.width
+  if width < MIN_WIDTH then
+    return nil
+  end
+  -- screen lines of the keyword itself (it may wrap): start_vcol leaves
+  -- out the virtual lines above it (another transclusion's), and its own
+  -- below it are not counted
+  local kw = api.nvim_win_text_height(il.win, { start_row = row - 1, start_vcol = 0, end_row = row - 1 }).all
+  local folded = api.nvim_win_call(il.win, function()
+    return vim.fn.foldclosed(row) ~= -1
+  end)
+  local top = vim.fn.screenpos(il.win, row, 1).row
+  local below = 0
+  if top > 0 and not folded then
+    below = info.winrow + info.height - top - kw
+  end
+  return {
+    relative = "win",
+    win = il.win,
+    bufpos = { row - 1, 0 },
+    row = kw,
+    col = il.width,
+    width = width,
+  },
+    row,
+    math.max(below, 0)
+end
+
+local to_center
+
+-- Fit the float of edit buffer `b` to its text and its keyword's place:
+-- as tall as its text on screen (at most the room left in the window),
+-- with that many lines reserved under the keyword.
+local function update(b)
+  local e = M.edits[b]
+  local il = e and e.inline
+  if not il or not il.float or not api.nvim_win_is_valid(il.float) then
+    return
+  end
+  local cfg, row, below = inline_config(il)
+  if not cfg then
+    to_center(b)
+    return
+  end
+  -- the width first: it decides how many screen lines the text takes
+  api.nvim_win_set_config(il.float, cfg)
+  local rows = math.max(1, api.nvim_win_text_height(il.float, {}).all)
+  reserve(il, row, rows)
+  cfg.height = math.max(1, math.min(rows, below))
+  cfg.hide = below < 1
+  api.nvim_win_set_config(il.float, cfg)
+  if cfg.height >= rows then
+    -- all of it fits: none of it scrolled out at the top
+    api.nvim_win_call(il.float, function()
+      vim.fn.winrestview({ topline = 1 })
+    end)
+  end
+end
+
+-- Give the keyword of `il` back its virtual lines.
+local function release(il)
+  if il.augroup then
+    api.nvim_del_augroup_by_id(il.augroup)
+    il.augroup = nil
+  end
+  if api.nvim_buf_is_valid(il.buf) then
+    api.nvim_buf_del_extmark(il.buf, M.ns, il.mark)
+    M.redraw(il.buf)
+  end
+end
+
+-- Move the inline float of edit buffer `b` to the center of the editor:
+-- its keyword's window closed or shows another buffer, or the keyword is
+-- gone.
+to_center = function(b)
+  local e = M.edits[b]
+  local il = e and e.inline
+  if not il then
+    return
+  end
+  e.inline = nil
+  release(il)
+  if il.float and api.nvim_win_is_valid(il.float) then
+    api.nvim_win_set_config(il.float, float_config(e.o, api.nvim_buf_get_lines(b, 0, -1, false), e.title))
+    vim.wo[il.float].winhighlight = ""
+    vim.wo[il.float].number = true
+  end
+end
+
+-- Open edit buffer `b` (holding `lines`) inline at `at`; nil when the
+-- keyword can't hold it there.
+---@param b integer
+---@param at org.transclusion.Anchor
+---@param lines string[]
+---@param hint string
+---@return integer|nil win, org.transclusion.Inline|nil
+local function inline_open(b, at, lines, hint)
+  ---@type org.transclusion.Inline
+  local il = vim.tbl_extend("force", at, { hint = { { "  ✎ " .. hint, "OrgTransclusionSource" } } })
+  il.mark = api.nvim_buf_set_extmark(at.buf, M.ns, at.row - 1, 0, { invalidate = true })
+  local cfg, row, below = inline_config(il)
+  if cfg and below < #lines then
+    -- the keyword goes to the top of its window to make room for the text
+    api.nvim_win_call(at.win, function()
+      vim.fn.winrestview({ topline = at.row })
+    end)
+    cfg, row, below = inline_config(il)
+  end
+  if not cfg or below < 1 then
+    api.nvim_buf_del_extmark(at.buf, M.ns, il.mark)
+    return nil
+  end
+  reserve(il, row, #lines)
+  cfg.height = math.max(1, math.min(#lines, below))
+  cfg.style = "minimal"
+  cfg.border = "none"
+  cfg.zindex = 45
+  il.float = api.nvim_open_win(b, true, cfg)
+  M.redraw(at.buf)
+  return il.float, il
+end
+
+-- Gutter options a filetype plugin may set on the float; each would move
+-- its text off the column of the virtual lines.
+local GUTTER = { number = false, relativenumber = false, signcolumn = "no", foldcolumn = "0", statuscolumn = "" }
+
+-- Window options and the autocommands keeping the inline float of `b`
+-- in place.
+local function inline_attach(b, il)
+  for k, v in pairs(GUTTER) do
+    vim.wo[il.float][k] = v
+  end
+  vim.wo[il.float].wrap = true
+  vim.wo[il.float].cursorline = true
+  vim.wo[il.float].winhighlight = "NormalFloat:Normal"
+  il.augroup = api.nvim_create_augroup("org_transclusion_edit_" .. b, { clear = true })
+  local function fit()
+    update(b)
+  end
+  -- The keyword can move or disappear without scrolling its window.
+  for _, buf in ipairs({ b, il.buf }) do
+    api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, { group = il.augroup, buffer = buf, callback = fit })
+  end
+  api.nvim_create_autocmd(
+    { "WinScrolled", "WinResized", "VimResized", "BufWinEnter" },
+    { group = il.augroup, callback = fit }
+  )
+  api.nvim_create_autocmd("WinClosed", {
+    group = il.augroup,
+    pattern = tostring(il.win),
+    callback = function()
+      to_center(b)
+    end,
+  })
+  update(b)
+end
+
+---------------------------------------------------------------------------
+-- Opening, closing and writing
+---------------------------------------------------------------------------
+
+--- Open the source of `res` for editing. With `o.window = "inline"` and
+--- `at` (the transclusion's virtual lines), the float goes over them;
+--- otherwise, and when they have no room for it, it is centered.
 ---@param res org.transclusion.Result
 ---@param spec org.transclusion.Spec
 ---@param ctx org.transclusion.Context
 ---@param o table the extension's `edit` options
+---@param at? org.transclusion.Anchor
 ---@return integer buf, integer win
-function M.open(res, spec, ctx, o)
+function M.open(res, spec, ctx, o, at)
   o = o or {}
   counter = counter + 1
   local b = vim.api.nvim_create_buf(false, true)
@@ -87,9 +338,17 @@ function M.open(res, spec, ctx, o)
   if res.kind ~= "org" then
     ft = res.lang and (vim.filetype.match({ filename = "x." .. res.lang }) or res.lang) or ""
   end
-  local title = string.format(" %s  ·  :w writes the source  ·  <Esc> closes ", res.label)
-  local win
-  if (o.window or "float") == "float" then
+  local hint = string.format("%s  ·  :w writes the source  ·  <Esc> closes", res.label)
+  local title = " " .. hint .. " "
+  M.edits[b].o, M.edits[b].title = o, title
+  local window = o.window or "float"
+  local win, il
+  if window == "inline" and at then
+    win, il = inline_open(b, at, res.raw, hint)
+  end
+  if win then
+    M.edits[b].inline = il
+  elseif window == "float" or window == "inline" then
     win = vim.api.nvim_open_win(b, true, float_config(o, res.raw, title))
     vim.wo[win].number = true
     vim.wo[win].cursorline = true
@@ -99,6 +358,9 @@ function M.open(res, spec, ctx, o)
     vim.api.nvim_win_set_buf(win, b)
   end
   vim.bo[b].filetype = ft
+  if il then
+    inline_attach(b, il)
+  end
   vim.bo[b].modified = false
   vim.api.nvim_create_autocmd("BufWriteCmd", {
     buffer = b,
@@ -109,7 +371,11 @@ function M.open(res, spec, ctx, o)
   vim.api.nvim_create_autocmd("BufWipeout", {
     buffer = b,
     callback = function()
+      local e = M.edits[b]
       M.edits[b] = nil
+      if e and e.inline then
+        release(e.inline)
+      end
     end,
   })
   if M.edits[b].live then

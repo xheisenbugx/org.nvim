@@ -3864,7 +3864,9 @@ shown by their heading (Emacs's org-refile-targets nil). Refile options:
                 (Emacs org-archive-subtree has no such guard and loses
                 the subtree; this follows org-refile's check).
                 Archive and hidden-target refile save failures keep the
-                source text in place and report the write error. An
+                source text in place and report the write error. If a
+                callback edits the source during refile, check the target
+                for a copy before retrying. An
                 archive or refile file in a directory that doesn't exist
                 asks to create the directory first, as saving does in
                 Emacs; no keeps the source text ("Canceled").
@@ -12174,6 +12176,9 @@ Events that ended more than `past_days` days ago are not picked up, on
 either side; one that is synced stays synced as it grows older. With
 `todos`, open tasks are always picked up, and done ones unless they were
 closed that long ago. The org files a sync changed are saved (`save`).
+A failed save stops that calendar before recording its new state or
+sending changes. Other calendars can still sync. Correct the write
+error and sync again to retry the save.
 
 `direction = "pull"` only brings the calendar's changes to org: nothing is
 sent or deleted there, the calendar's value wins a conflict, and an entry
@@ -13894,6 +13899,25 @@ unwritten edits (`:w` them, or `:q!` to drop them). With
 like org-transclusion-live-sync; the file is still written by `:w`.
 Elsewhere `<CR>` keeps its meaning.
 
+With `edit = { window = "inline" }` the float opens where the virtual
+lines of the transclusion are drawn, right under its keyword and after
+their border, as wide as the rest of the window: the text becomes
+editable where it is shown. While it is open the virtual lines make way
+for it, keeping their border, for as many screen lines as the float's
+text takes (the whole source, its drawers too), so the text below the
+transclusion moves down instead of being covered; the end of the keyword
+line says what `:w` and `<Esc>` do. When the float doesn't fit under the
+keyword, the keyword is scrolled to the top of the window; what still
+doesn't fit scrolls inside the float. The float follows the keyword as
+its window scrolls (hidden while the keyword is out of view or folded).
+It moves to the center of the editor, and stays there, when that window
+closes, shows another buffer or gets narrower than 20 columns of text,
+or the keyword line is deleted. A transclusion without virtual lines
+(inserted, hidden, `:disable-auto`, or `mode` other than "virtual") and
+a window narrower than 20 columns of text get the centered float from
+the start. `width`, `height` and `border` apply to the centered float
+only.
+
 Actions and keys (in org buffers) ~
   <prefix>ua  transclusion_add            insert the text at point
   <prefix>uA  transclusion_add_all        insert every transclusion
@@ -13955,8 +13979,9 @@ Options ~
   `debounce`               milliseconds before redrawing (150)
   `export`                 expand keywords on export (true)
   `edit_key`               key editing the transclusion at point ("<CR>")
-  `edit`                   { window = "float" or an Ex command such as
-                         "split", width, height, border, live = false }
+  `edit`                   { window = "float", "inline" or an Ex command
+                         such as "split", width, height, border (of the
+                         centered float), live = false }
   `open_source`            "edit", "split", "vsplit" or "tab" ("split")
 
 Highlights: `OrgTransclusionBorder`, `OrgTransclusionSource`,
@@ -13966,9 +13991,10 @@ Differences from Emacs org-transclusion ~
   - Virtual lines are the default; Emacs always inserts the text.
   - Inserted text keeps its keyword line above it (Emacs hides the
     keyword while the text is shown).
-  - Editing happens in a float written with `:w`; with `edit.live` the
-    source buffer follows as you type, but the float is a copy, not an
-    overlay on the source.
+  - Editing happens in a float written with `:w` (centered, or with
+    `edit.window = "inline"` over the virtual lines where the text is
+    shown); with `edit.live` the source buffer follows as you type, but
+    the float is a copy, not an overlay on the source.
   - Nested keywords are expanded as the text is drawn; Emacs expands them
     when you add them.
   - `:thing-at-point` finds things by brackets, blank lines and

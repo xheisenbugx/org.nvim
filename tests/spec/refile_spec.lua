@@ -230,6 +230,48 @@ describe("refile", function()
     eq({ "* A", "** New", "*** C", "c body", "* B", "** b1" }, buf_lines())
   end)
 
+  it("preserves an unrelated task when a destination save moves source rows", function()
+    local dir = setup_files({ "* Keep", "* Move" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    local fired = false
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "OrgFileWritten",
+      once = true,
+      callback = function(ev)
+        if vim.fn.fnamemodify(ev.data.file, ":t") == "b.org" then
+          fired = true
+          vim.api.nvim_buf_set_lines(s, 0, 0, false, { "* New" })
+        end
+      end,
+    })
+    ok(refile.refile({ bufnr = s, lnum = 2 }, { dest = { filename = d, lnum = 1 } }))
+    eq(true, fired)
+    eq({ "* Target", "** Move" }, utils.readfile(d))
+    eq({ "* New", "* Keep" }, buf_lines(s))
+  end)
+
+  it("keeps a source edited by a destination write hook", function()
+    local dir = setup_files({ "* Move", "before", "* Stay" }, { "* Target" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local b = vim.api.nvim_get_current_buf()
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "OrgFileWritten",
+      once = true,
+      callback = function()
+        vim.api.nvim_buf_set_lines(b, 1, 2, false, { "after" })
+      end,
+    })
+    local moved, err = pcall(
+      refile.move,
+      { bufnr = b, lnum = 1, save_destination = true },
+      { filename = dir .. "/b.org", lnum = 1 }
+    )
+    eq(false, moved)
+    ok(tostring(err):find("source changed", 1, true))
+    eq({ "* Move", "after", "* Stay" }, buf_lines(b))
+  end)
+
   it("refiles to another file, saves it and registers moved IDs", function()
     local dir = setup_files(
       { "* Move me", ":PROPERTIES:", ":ID: moved-1", ":END:", "text", "* Stay" },

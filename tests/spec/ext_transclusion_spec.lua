@@ -982,6 +982,198 @@ describe("transclusion", function()
     vim.cmd.normal(vim.keycode("<Esc>"))
   end)
 
+  describe("with edit.window = inline", function()
+    local edit = require("org.extensions.transclusion.edit")
+    -- Beta's subtree in src.org: lines 15-25, the property drawer included
+    local INLINE = { "* Notes", "#+transclude: [[file:src.org::*Beta]] :level 2", "Tail" }
+
+    before_each(function()
+      setup({ watch = false, debounce = 1, edit = { window = "inline" } })
+    end)
+
+    -- The room made under each keyword edited inline: 1-based row -> its
+    -- virtual lines, and the text at the end of the keyword line.
+    local function reserved(buf)
+      local out = {}
+      for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, edit.ns, 0, -1, { details = true })) do
+        local lines = {}
+        for _, vl in ipairs(m[4].virt_lines or {}) do
+          local t = {}
+          for _, c in ipairs(vl) do
+            t[#t + 1] = c[1]
+          end
+          lines[#lines + 1] = table.concat(t)
+        end
+        out[m[2] + 1] = { lines = lines, eol = m[4].virt_text and m[4].virt_text[1][1] }
+      end
+      return out
+    end
+
+    -- `n` copies of the border of the virtual lines
+    local function borders(n)
+      local t = {}
+      for i = 1, n do
+        t[i] = "│ "
+      end
+      return t
+    end
+
+    it("opens the float over the virtual lines, after their border", function()
+      local buf = open_notes(INLINE)
+      local src = vim.api.nvim_get_current_win()
+      vim.wo[src].number = true
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local eb, win = T.edit()
+      eq(11, #buf_lines(eb))
+      local c = vim.api.nvim_win_get_config(win)
+      local info = vim.fn.getwininfo(src)[1]
+      eq({ "win", src, { 1, 0 }, 1, 2 }, { c.relative, c.win, c.bufpos, c.row, c.col })
+      eq(info.width - info.textoff - 2, c.width)
+      eq(11, c.height)
+      -- Neovim 0.11 omits the border field for a borderless float.
+      eq("none", c.border or "none")
+      eq(false, vim.wo[win].number)
+      -- the virtual lines make way: blank but for their border
+      eq(nil, virt_text(buf)[2])
+      eq(borders(11), reserved(buf)[2].lines)
+      ok(reserved(buf)[2].eol:find("src.org::*Beta  ·  :w writes the source  ·  <Esc> closes", 1, true))
+    end)
+
+    it("grows the room with the text and gives back the virtual lines on close", function()
+      local buf = open_notes(INLINE)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local eb, win = T.edit()
+      vim.api.nvim_buf_set_lines(eb, 4, 5, false, { "Beta text,", "edited", "inline." })
+      vim.api.nvim_exec_autocmds("TextChanged", { buffer = eb })
+      eq(borders(13), reserved(buf)[2].lines)
+      eq(13, vim.api.nvim_win_get_config(win).height)
+      -- written: the float stays, with its room
+      vim.cmd("write")
+      eq({ "Beta text,", "edited", "inline." }, vim.list_slice(vim.fn.readfile(dir .. "/src.org"), 19, 21))
+      eq(borders(13), reserved(buf)[2].lines)
+      eq(nil, virt_text(buf)[2])
+      vim.api.nvim_buf_set_lines(eb, 5, 6, false, {})
+      vim.api.nvim_exec_autocmds("TextChanged", { buffer = eb })
+      eq(borders(12), reserved(buf)[2].lines)
+      vim.cmd("silent write")
+      vim.cmd.normal(vim.keycode("<Esc>"))
+      eq(buf, vim.api.nvim_get_current_buf())
+      eq({}, reserved(buf))
+      eq({ "│ ** Beta", "│ Beta text,", "│ inline." }, vim.list_slice(virt_text(buf)[2], 1, 3))
+    end)
+
+    it("scrolls the keyword to the top of its window to make room", function()
+      local lines = {}
+      for i = 1, 30 do
+        lines[i] = "line " .. i
+      end
+      vim.list_extend(lines, INLINE)
+      local buf = open_notes(lines)
+      vim.cmd("resize 8")
+      local src = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_cursor(0, { 32, 0 })
+      local _, win = T.edit()
+      eq(32, vim.fn.line("w0", src))
+      -- 7 lines under the keyword; the float scrolls the rest
+      eq(7, vim.api.nvim_win_get_config(win).height)
+      eq(borders(11), reserved(buf)[2 + 30].lines)
+    end)
+
+    it("hides the float while its keyword is scrolled out of view", function()
+      local lines = vim.deepcopy(INLINE)
+      for i = 1, 40 do
+        lines[#lines + 1] = "line " .. i
+      end
+      open_notes(lines)
+      local src = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local _, win = T.edit()
+      eq(false, vim.api.nvim_win_get_config(win).hide)
+      vim.api.nvim_win_call(src, function()
+        vim.fn.winrestview({ topline = 20 })
+      end)
+      vim.api.nvim_exec_autocmds("WinScrolled", {})
+      eq(true, vim.api.nvim_win_get_config(win).hide)
+      vim.api.nvim_win_call(src, function()
+        vim.fn.winrestview({ topline = 1 })
+      end)
+      vim.api.nvim_exec_autocmds("WinScrolled", {})
+      eq(false, vim.api.nvim_win_get_config(win).hide)
+    end)
+
+    it("centers the editor when the keyword is deleted without scrolling", function()
+      local buf = open_notes(INLINE)
+      local src = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local _, win = T.edit()
+      vim.api.nvim_set_current_win(src)
+      vim.cmd("normal! dd")
+      vim.api.nvim_exec_autocmds("TextChanged", { buffer = buf })
+      eq("editor", vim.api.nvim_win_get_config(win).relative)
+      eq({}, reserved(buf))
+    end)
+
+    it("moves the float to the center when its keyword's window closes", function()
+      local buf = open_notes(INLINE)
+      vim.cmd("split")
+      local src = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local eb, win = T.edit()
+      vim.api.nvim_win_set_config(win, { hide = true })
+      vim.api.nvim_win_close(src, true)
+      eq(eb, vim.api.nvim_win_get_buf(win))
+      eq(false, vim.api.nvim_win_get_config(win).hide)
+      eq("editor", vim.api.nvim_win_get_config(win).relative)
+      eq({}, reserved(buf))
+      ok(virt_text(buf)[2])
+      vim.cmd.normal(vim.keycode("<Esc>"))
+    end)
+
+    it("centers the float when the transclusion has no virtual lines or no room", function()
+      -- inserted text
+      local buf = open_notes(INLINE)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      T.add()
+      local _, win = T.edit()
+      eq("editor", vim.api.nvim_win_get_config(win).relative)
+      vim.cmd.normal(vim.keycode("<Esc>"))
+      T.remove()
+      -- hidden virtual lines
+      T.toggle()
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      _, win = T.edit()
+      eq("editor", vim.api.nvim_win_get_config(win).relative)
+      vim.cmd.normal(vim.keycode("<Esc>"))
+      T.toggle()
+      -- a window too narrow
+      vim.cmd("vsplit | vertical resize 15")
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      _, win = T.edit()
+      eq("editor", vim.api.nvim_win_get_config(win).relative)
+      eq({}, reserved(buf))
+      vim.cmd.normal(vim.keycode("<Esc>"))
+    end)
+
+    it("keeps the room while edit.live redraws the other transclusions", function()
+      setup({ watch = false, debounce = 1, edit = { window = "inline", live = true } })
+      local kw = "#+transclude: [[file:code.py]] :lines 3-4 :src python"
+      local buf = open_notes({ "* Notes", kw, "Between", kw })
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      local eb = T.edit()
+      vim.api.nvim_buf_set_lines(eb, 1, 2, false, { "    return x * 2", "    # twice" })
+      vim.api.nvim_exec_autocmds("TextChanged", { buffer = eb })
+      vim.wait(1000, function()
+        return (virt_text(buf)[4] or {})[3] == "│     return x * 2"
+      end)
+      eq("│     return x * 2", virt_text(buf)[4][3])
+      eq(nil, virt_text(buf)[2])
+      eq(borders(3), reserved(buf)[2].lines)
+      vim.cmd("silent write")
+      vim.cmd.normal(vim.keycode("<Esc>"))
+      eq("│     return x * 2", virt_text(buf)[2][3])
+    end)
+  end)
+
   it("ignores keywords inside blocks, for keys and actions too", function()
     local buf = open_notes({ "#+begin_example", "#+transclude: [[file:src.org::*Beta]]", "#+end_example" })
     eq({}, virt_text(buf))

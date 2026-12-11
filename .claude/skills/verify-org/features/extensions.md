@@ -2,19 +2,18 @@
 area: extensions
 recipe: scripts/verify/recipes/extensions.lua
 keys: global.kanban_open, global.journal_new_entry, org.present_start, org.todo_next
-modules: lua/org/extensions/init.lua, lua/org/extensions/kanban, lua/org/extensions/views_util.lua, lua/org/extensions/journal, lua/org/extensions/present, lua/org/extensions/caldav, lua/org/extensions/checklist
-specs: tests/spec/extensions_spec.lua, tests/spec/ext_kanban_spec.lua, tests/spec/ext_journal_spec.lua, tests/spec/ext_present_spec.lua, tests/spec/ext_present_edge_spec.lua, tests/spec/ext_caldav_spec.lua, tests/spec/ext_caldav_sync_spec.lua, tests/spec/ext_caldav_e2e_spec.lua, tests/spec/ext_checklist_spec.lua
-doc: org-extensions, org-extensions-kanban, org-extensions-views, org-extensions-journal, org-extensions-present, org-extensions-caldav, org-extensions-caldav-triggers, org-extensions-checklist
-emacs: none (kanban), org-journal (journal), org-present (present), org-caldav (caldav), org-checklist.el from org-contrib (checklist)
+modules: lua/org/extensions/transclusion, lua/org/extensions/init.lua, lua/org/extensions/kanban, lua/org/extensions/views_util.lua, lua/org/extensions/journal, lua/org/extensions/present, lua/org/extensions/caldav, lua/org/extensions/checklist
+specs: tests/spec/ext_transclusion_spec.lua, tests/spec/extensions_spec.lua, tests/spec/ext_kanban_spec.lua, tests/spec/ext_journal_spec.lua, tests/spec/ext_present_spec.lua, tests/spec/ext_present_edge_spec.lua, tests/spec/ext_caldav_spec.lua, tests/spec/ext_caldav_sync_spec.lua, tests/spec/ext_caldav_e2e_spec.lua, tests/spec/ext_checklist_spec.lua
+doc: org-extensions-transclusion, org-extensions, org-extensions-kanban, org-extensions-views, org-extensions-journal, org-extensions-present, org-extensions-caldav, org-extensions-caldav-triggers, org-extensions-checklist
+emacs: org-transclusion (transclusion), none (kanban), org-journal (journal), org-present (present), org-caldav (caldav), org-checklist.el from org-contrib (checklist)
 ---
 
 # Extensions
 
 Optional features modelled on third-party Emacs packages, shipped in
 `lua/org/extensions/<name>` and loaded only when listed under
-`extensions` in `setup()`. The recipe maps three that a user drives with
-keys and that need no external program: the kanban board, the journal
-and presentations; and the CalDAV sync, against a stand-in for the
+`extensions` in `setup()`. The recipe covers transclusion, the kanban board, the
+journal, presentations, checklists and CalDAV sync against a stand-in
 server that runs inside the child.
 
 ## How to get to it
@@ -34,6 +33,14 @@ that enables them. `present_start` has no default key:
 `{{org.present_start}}` becomes `:Org present_start<CR>`.
 
 ## Driving it
+
+Transclusion (`edit = { window = "inline" }`):
+
+| Step | Expected |
+| --- | --- |
+| `<CR>` on a visible keyword | The editor opens beside the virtual border. Type a change and leave Insert mode. |
+| `<C-w>pdd` | Deleting the keyword in the notes window moves the unsaved editor to a centered float with a rounded border. |
+| `<C-w>p:w<CR>` then `<Esc>` | The source file contains the edit and the float closes. |
 
 Kanban (`extensions = { kanban = { save = true } }`, `agenda_files` set):
 
@@ -116,6 +123,7 @@ Checklist (`extensions = { checklist = true }`), a repeating TODO with
   command stays in the message area on the first slide.
 - The kanban float covers the buffer but the status line under it still
   names the org file.
+- CalDAV retries a failed pull after reopening. Check the saved file and the server, since unsaved text can still be visible.
 - CalDAV: the sync is asynchronous, so the `:Org caldav_sync` step
   returns at once; put the `expect` on that step (it waits) rather than
   reading the buffer right after. Property drawers are folded on screen:

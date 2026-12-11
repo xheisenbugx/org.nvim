@@ -1,0 +1,28 @@
+screen 80x12
+|{1:  1 }{2:* Transclusion example}|
+|{1:  2 }{3:#+transclude:}{4: [[file:habits.org::*Read]] :level 2} {5:  ✎ habits.org::*Read  ·}|
+|{1:    }{6:│ }{7:* }{8:TODO}{7: Read                                                         }{9::phd:}{10: }|
+|{1:    }{6:│ }{11:SCHEDULED:}{12: }{13:<2026-12-11 Fri .+1d/3d>}{12:                                       }|
+|{1:    }{6:│ }{14::PROPERTIES:}{12:                                                              }|
+|{1:    }{6:│ }{15::STYLE:}{12:    }{16:habit}{12:                                                          }|
+|{1:    }{6:│ }{15::EFFORT:}{12:   }{16:1:00}{12:                                                           }|
+|{1:    }{6:│ }{14::END:}{12:                                                                     }|
+|{1:  3 }{2:* Below}|
+|{1:  4 }Text below.|
+
+{1} LineNr
+{2} OrgHeadlineLevel1 -> Title [bold]
+{3} OrgKeyword -> PreProc
+{4} OrgKeywordValue -> String
+{5} OrgTransclusionSource -> Comment
+{6} OrgTransclusionBorder -> FloatBorder
+{7} NormalFloat | CursorLine | OrgHeadlineLevel1 -> Title [bold]
+{8} NormalFloat | CursorLine | OrgHeadlineLevel1 -> Title | OrgTodo -> @comment.error [bold]
+{9} NormalFloat | CursorLine | OrgHeadlineLevel1 -> Title | OrgTags -> @property [bold]
+{10} NormalFloat | CursorLine
+{11} NormalFloat | OrgPlanning -> @keyword [bold]
+{12} NormalFloat
+{13} NormalFloat | OrgTimestamp -> Underlined [underline]
+{14} NormalFloat | OrgDrawer -> Comment
+{15} NormalFloat | OrgPropertyKey -> @property
+{16} NormalFloat | OrgPropertyValue -> String
