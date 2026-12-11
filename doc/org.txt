@@ -253,10 +253,13 @@ Tutor                                                *org-tutor* *:Org-tutor*
     copy (the buffer, when it is loaded, keeps its undo history: `u`
     brings back what you had). Completion lists the lessons.
 
+    On https://org-nvim.com/ choose a task to highlight it in both the
+    outline and the agenda. "See how scheduling works" opens the lesson.
+
     The playground of the website, https://org-nvim.com/playground.html,
     plays a recording of each lesson done exercise by exercise, with the
     default keys and captions, and a follow-along mode where you press
-    the keys yourself.
+    the keys yourself. "Start with the basics" opens the first lesson.
 
     `ui.tutor_marks` sets the marks (default `{ done = "✓", todo = "✗" }`),
     and the highlight groups `OrgTutorDone`, `OrgTutorTodo` and
