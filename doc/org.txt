@@ -12169,8 +12169,9 @@ Events that ended more than `past_days` days ago are not picked up, on
 either side; one that is synced stays synced as it grows older. With
 `todos`, open tasks are always picked up, and done ones unless they were
 closed that long ago. The org files a sync changed are saved (`save`).
-If a save fails, the sync stops before recording the new state or sending
-changes. Correct the write error and sync again to retry the save.
+A failed save stops that calendar before recording its new state or
+sending changes. Other calendars can still sync. Correct the write
+error and sync again to retry the save.
 
 `direction = "pull"` only brings the calendar's changes to org: nothing is
 sent or deleted there, the calendar's value wins a conflict, and an entry

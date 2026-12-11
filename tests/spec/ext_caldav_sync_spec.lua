@@ -178,6 +178,30 @@ describe("caldav: from the calendar", function()
     eq({ 0, true, "* New" }, { retry.pushed, has(stored("a.ics"), "SUMMARY:New"), vim.fn.readfile(path)[1] })
   end)
 
+  it("sends nothing when the second of two local saves is refused", function()
+    local other = tmp .. "/other.org"
+    setup({ files = { other } })
+    vim.fn.writefile({ "* A", "<2026-11-12 Thu 15:00>" }, path)
+    vim.fn.writefile({ "* B", "<2026-11-13 Fri 15:00>" }, other)
+    local hooks, writes = require("org.write_hooks"), 0
+    hooks.register("second", {
+      pre = function()
+        writes = writes + 1
+        if writes == 2 then
+          return false, "refused"
+        end
+      end,
+    })
+    local failed = run(true)
+    hooks.unregister("second")
+    eq(2, writes)
+    ok(failed.failed)
+    eq(0, #srv:requests("PUT"))
+    eq(2, run(true).pushed)
+    eq(2, #srv:requests("PUT"))
+    vim.api.nvim_buf_delete(require("org.utils").load_buffer(other), { force = true })
+  end)
+
   it("retries a failed save even when the pull is already in the buffer", function()
     srv:put("work", "a.ics", event("uid-a", { "SUMMARY:Meeting", "DTSTART:20261112T150000Z" }))
     setup()
