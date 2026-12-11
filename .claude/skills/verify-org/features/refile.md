@@ -61,6 +61,7 @@ cancels):` below. Type the number, then `<CR>`.
   which is the scratch directory (and has backslashes or a drive on
   Windows). `expect.file` doesn't substitute `{{dir}}`; check those lines
   with a pattern in an `expect.lua`, which gets the directory as `...`.
+- With the cache on, insert a heading above the selected target and check the copy still lands under the named heading.
 - A new `tasks.org_archive` starts with `#    -*- mode: org -*-` (four
   spaces), two blank lines, `Archived entries from file <path>`, two blank
   lines, then the entry at level 1 with ARCHIVE_TIME, ARCHIVE_FILE,

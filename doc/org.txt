@@ -3833,7 +3833,8 @@ shown by their heading (Emacs's org-refile-targets nil). Refile options:
                       offered until the cache is cleared with a count of
                       64 (C-u C-u C-u C-c C-w) or `:Org refile_cache_clear`;
                       a cached target that moved is found again by its
-                      heading, one that is gone is an error
+                      heading and outline path for both moves and copies.
+                      Missing or ambiguous targets stop the operation.
 
 <prefix>$       Archive the subtree. The location comes from the ARCHIVE
                 property, then `#+ARCHIVE:`, then `archive_location`

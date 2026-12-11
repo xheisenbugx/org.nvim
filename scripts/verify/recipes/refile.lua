@@ -150,6 +150,24 @@ return {
     },
   },
   {
+    name = "cached copy follows its target",
+    files = { ["tasks.org"] = { "* Keep", "* Move" }, ["projects.org"] = { "* Garden", "* Kitchen" } },
+    open = "tasks.org",
+    setup = { refile = { use_cache = true, targets = { { files = "{{dir}}/projects.org", max_level = 1 } } } },
+    steps = {
+      {
+        lua = [[require("org.refile").targets()
+        local b=require("org.utils").load_buffer((...).."/projects.org")
+        vim.api.nvim_buf_set_lines(b,0,0,false,{"* New"})]],
+      },
+      { at = "Move" },
+      { key = "{{org.refile_copy}}", expect = { screen = "2: Kitchen" } },
+      { type = "2" },
+      { key = "<CR>", expect = { mode = "n" } },
+      { expect = { file = { "projects.org", lines = { "* New", "* Garden", "* Kitchen", "** Move" } } } },
+    },
+  },
+  {
     name = "refile_copy files a copy and keeps the original",
     files = { ["tasks.org"] = tasks },
     open = "tasks.org",

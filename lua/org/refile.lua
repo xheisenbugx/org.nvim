@@ -22,6 +22,7 @@ local M = {}
 ---@field bufnr? integer the target buffer
 ---@field lnum integer|nil headline line; nil = file top level
 ---@field raw? string the headline's text, to find it again when lines moved
+---@field id? string unique ID of a cached target
 ---@field olp? string[] outline path including the target itself
 ---@field level integer|nil
 ---@field label? string label shown in the prompt
@@ -243,6 +244,7 @@ function M.targets(opts)
             path = path,
             -- the headline, to find it again when the cache is stale
             raw = key and hl.raw or nil,
+            id = key and hl:id() or nil,
           }
         end
       end
@@ -262,13 +264,21 @@ local function check_position(dest)
     return dest
   end
   local file = files.get_buffer(dest.bufnr or utils.load_buffer(dest.filename))
-  if file.lines[dest.lnum] == dest.raw then
-    return dest
-  end
+  local match
   for _, hl in ipairs(file.headlines) do
-    if hl.raw == dest.raw then
-      return vim.tbl_extend("force", dest, { lnum = hl.line })
+    if dest.id and hl:id() == dest.id or not dest.id and hl.raw == dest.raw then
+      local path = hl:outline_path()
+      path[#path + 1] = hl:plain_title()
+      if dest.id or not dest.olp or vim.deep_equal(path, dest.olp) then
+        if match then
+          error("Ambiguous refile target, give it a unique ID or disable the refile cache", 0)
+        end
+        match = hl.line
+      end
     end
+  end
+  if match then
+    return vim.tbl_extend("force", dest, { lnum = match })
   end
   error("Invalid refile position, please clear the cache with `C-u C-u C-u C-c C-w' before refiling", 0)
 end
@@ -742,7 +752,9 @@ function M.refile(target, opts)
   local ok, dbuf, dline
   if copy then
     local lines = utils.file_lines(bufnr, s, e)
-    ok, dbuf, dline = pcall(M.insert_subtree, lines, dest)
+    ok, dbuf, dline = pcall(function()
+      return M.insert_subtree(lines, check_position(dest))
+    end)
   else
     ok, dbuf, dline = pcall(M.move, {
       bufnr = bufnr,

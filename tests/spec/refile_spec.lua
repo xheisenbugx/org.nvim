@@ -327,6 +327,35 @@ describe("refile", function()
     eq("* Other", l[#l])
   end)
 
+  it("uses IDs to distinguish identical paths and refuses ambiguous cached headings", function()
+    local dir = setup_files({ "* Copy" }, { "* Same", "* Same", ":PROPERTIES:", ":ID: keep-me", ":END:" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    config.opts.refile = { use_cache = true, targets = { { files = d, level = 1 } } }
+    local targets = refile.targets({ bufnr = s })
+    local b = utils.load_buffer(d)
+    vim.api.nvim_buf_set_lines(b, 0, 0, false, { "* Same" })
+    local success, err = pcall(refile.move, { bufnr = s, lnum = 1 }, targets[1])
+    eq(false, success)
+    ok(tostring(err):find("Ambiguous", 1, true))
+    eq({ "* Copy" }, buf_lines(s))
+    ok(refile.refile_copy({ bufnr = s, lnum = 1 }, { dest = targets[2] }))
+    eq("** Copy", buf_lines(b)[7])
+  end)
+
+  it("revalidates the cached target for copies", function()
+    local dir = setup_files({ "* Copy" }, { "* A", "* B" })
+    vim.cmd("edit! " .. vim.fn.fnameescape(dir .. "/a.org"))
+    local s, d = vim.api.nvim_get_current_buf(), dir .. "/b.org"
+    config.opts.refile = { use_cache = true, targets = { { files = d, level = 1 } } }
+    local targets = refile.targets({ bufnr = s })
+    eq("* B", targets[2].raw)
+    local b = utils.load_buffer(d)
+    vim.api.nvim_buf_set_lines(b, 0, 0, false, { "* New" })
+    ok(refile.refile_copy({ bufnr = s, lnum = 1 }, { dest = refile.targets({ bufnr = s })[2] }))
+    eq({ "* New", "* A", "* B", "** Copy" }, buf_lines(b))
+  end)
+
   it("caches the targets until C-u C-u C-u C-c C-w (org-refile-use-cache)", function()
     local dir = setup_files({ "* Move", "* Stay" }, { "* T1", "* T2" }, {
       refile = { targets = { { files = "agenda", level = 1 } }, use_cache = true },
