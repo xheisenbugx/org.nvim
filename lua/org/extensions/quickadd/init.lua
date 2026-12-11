@@ -424,7 +424,7 @@ function M.add_text(text, now)
     end
   end
   local b, l = refile.insert_subtree(M.lines(item, 1, now), { bufnr = bufnr, lnum = lnum })
-  local saved, err = utils.save_buffer(b)
+  local saved, err = require("org.api").save_buffer(b)
   if not saved then
     utils.warn("Quick add: " .. loc.filename .. " could not be saved: " .. tostring(err))
   end

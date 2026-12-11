@@ -911,11 +911,11 @@ resolve = function(spec, ctx)
     path = spec.path == "" and ctx.filename or utils.expand(spec.path, dir)
   elseif spec.type == "id" then
     id = spec.path
-    local loc = require("org.id").find(id)
+    local loc = require("org.api").links.resolve("id:" .. id, { bufnr = ctx.bufnr })
     if not loc then
       return nil, "Cannot find entry with ID: " .. id
     end
-    path = loc.filename and vim.fs.normalize(loc.filename)
+    path = loc.file and vim.fs.normalize(loc.file)
     search = nil
   elseif spec.type == "heading" or spec.type == "custom-id" or spec.type == "fuzzy" then
     path = ctx.filename

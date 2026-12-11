@@ -44,7 +44,7 @@ local M = {}
 
 --- Version of the API (`MAJOR.MINOR.PATCH`). A new MINOR adds functions,
 --- fields or events; a new MAJOR may break code written for an older one.
-M.version = "1.8.0"
+M.version = "1.9.0"
 
 --- Plugin release version of org.nvim (e.g. `"3.6.1"`), distinct from
 --- `api.version`. Since API 1.6.
@@ -77,6 +77,18 @@ end
 
 M.Headline = H.Headline
 M.agenda = require("org.api.agenda")
+
+--- Save changes to a named buffer through Org's write hooks. Since API 1.9.
+---@param bufnr integer 0 for the current buffer
+---@return boolean success
+---@return string? error
+function M.save_buffer(bufnr)
+  local b = resolve_buf(bufnr)
+  if not vim.api.nvim_buf_is_loaded(b) or vim.api.nvim_buf_get_name(b) == "" then
+    return false, "Expected a loaded buffer with a file name"
+  end
+  return utils.save_buffer(b)
+end
 
 --- Read a resolved org.nvim configuration option by dot-separated path
 --- (e.g. `"org_directory"`, `"ui.todo_keyword_faces"`,

@@ -121,6 +121,29 @@ describe("org.api", function()
     date.today, date.today_days, date.now = saved_date.today, saved_date.today_days, saved_date.now
   end)
 
+  it("reports a refused save and writes the same buffer after retry", function()
+    ok(api.has("1.9"))
+    local b = utils.load_buffer(work)
+    local old = disk(work)
+    vim.api.nvim_buf_set_lines(b, 0, 1, false, { "* Edit" })
+    local hooks = require("org.write_hooks")
+    hooks.register("api-test", {
+      pre = function()
+        return false, "write refused"
+      end,
+    })
+    local saved, err = api.save_buffer(b)
+    hooks.unregister("api-test")
+    eq(false, saved)
+    ok(err:find("write refused", 1, true))
+    eq(old, disk(work))
+    ok(api.save_buffer(b))
+    eq("* Edit", disk(work)[1])
+    eq(false, vim.bo[b].modified)
+    ok(api.save_buffer(b))
+    eq(false, api.save_buffer(org_buffer({ "* Unnamed" })))
+  end)
+
   describe("version", function()
     it("is semver and checks compatibility with has()", function()
       ok(api.version:match("^%d+%.%d+%.%d+$"))
