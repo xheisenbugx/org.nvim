@@ -117,6 +117,9 @@ function M.run_post(run, ok)
   end
 end
 
+---@type table<integer, table> pre hooks run, waiting for BufWritePost
+local pending = {}
+
 --- Run every applicable pre hook on `bufnr`. On a veto the post hooks of
 --- the hooks that already ran are run (with ok = false) and the write must
 --- not happen.
@@ -124,6 +127,13 @@ end
 ---@param source "write"|"save_buffer"
 ---@return boolean ok, string|nil err, table run (hand it to `run_post`)
 function M.run_pre(bufnr, source)
+  -- A synchronous retry can beat the scheduled fallback. Restore the
+  -- failed write's temporary changes before stripping text for this one.
+  local stale = pending[bufnr]
+  if stale then
+    pending[bufnr] = nil
+    M.run_post(stale, false)
+  end
   local run = { bufnr = bufnr, ran = {} }
   for _, e in ipairs(M._sorted()) do
     if applies(e.hook, bufnr) then
@@ -147,8 +157,6 @@ end
 -- The Vim write commands
 ---------------------------------------------------------------------------
 
----@type table<integer, table> pre hooks run, waiting for BufWritePost
-local pending = {}
 local last_err = "org: write vetoed"
 
 --- BufWritePre: returns 0 (and the autocmd throws, aborting the write)
@@ -166,10 +174,6 @@ function M._on_write_pre(bufnr)
   end
   if #run.ran == 0 then
     return 1
-  end
-  -- a stale run (its write never finished) is closed first
-  if pending[bufnr] then
-    M.run_post(pending[bufnr], false)
   end
   pending[bufnr] = run
   -- A write that fails (or that another autocommand stops) has no

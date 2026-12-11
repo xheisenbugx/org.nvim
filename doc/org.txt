@@ -13850,7 +13850,8 @@ and after-save hooks). That covers `:w`, `:w {file}`, `:saveas`, `:wq`,
 `:w >> {file}`, `:{range}w {file}` (the inserted lines of the range are
 left out) and org.nvim's own writes (refile, capture, archive, ...). A
 write that fails, or that another `BufWritePre` autocommand stops, puts
-the text back once the command is over. Autocommands run in the order
+the text back once the command is over, even if a plugin retries the
+write immediately. Autocommands run in the order
 they were defined: a formatter that runs before this extension's
 `BufWritePre` sees the inserted text, and the text is found again after
 it as long as the formatter left it as it was (conform.nvim and LSP

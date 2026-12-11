@@ -144,6 +144,21 @@ describe("transclusion data safety", function()
     eq(false, vim.bo[buf].modified)
   end)
 
+  it("never writes transcluded rows on an immediate retry", function()
+    local buf, path = open()
+    eq(shown(), buf_lines(buf))
+    local au = api.nvim_create_autocmd("BufWritePre", { buffer = buf, command = "throw 'formatter failed'" })
+    api.nvim_buf_set_lines(buf, 0, 1, false, { "* Unsaved" })
+    ok(not pcall(vim.cmd, "silent write"))
+    api.nvim_del_autocmd(au)
+    vim.cmd("silent write")
+    local expected = vim.deepcopy(NOTES)
+    expected[1] = "* Unsaved"
+    eq(expected, vim.fn.readfile(path))
+    eq(2, #T.regions(buf))
+    eq(false, vim.bo[buf].modified)
+  end)
+
   it("puts the text back when another BufWritePre stops the write", function()
     local buf, path = open()
     local au = api.nvim_create_autocmd("BufWritePre", {

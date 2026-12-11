@@ -110,6 +110,7 @@ Checklist (`extensions = { checklist = true }`), a repeating TODO with
 - The journal doesn't write the new file: it is a `[New]` buffer until
   `:write`. Each entry's time is the driver's clock, so `{ wait = 90 }`
   makes the next one `10:30`.
+- Retry a failed materialized transclusion write in the same Lua step, before the scheduled cleanup runs.
 - The present slide buffer is named after the source (the state line
   says `buffer talk.org` in the slides too); tell slides from the source
   by the counter (`2/3`) or the missing stars. The `:Org present_start`
