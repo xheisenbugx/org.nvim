@@ -101,6 +101,19 @@ describe("structure: inserting headings", function()
     eq({ "* A", "***** TODO x", "***** END", "text", "* ", "* B" }, got2)
   end)
 
+  it("C-RET in Insert mode keeps the next folded heading folded", function()
+    for _, c in ipairs({ { "<C-CR>", "* X" }, { "<C-S-CR>", "* TODO X" } }) do
+      local buf = org_buffer({ "* A", "a", "* B", "b", "* C", "c" }, { 1, 0 })
+      require("org.fold").overview()
+      vim.api.nvim_win_set_cursor(0, { 1, 0 })
+      vim.api.nvim_feedkeys(vim.keycode("A" .. c[1] .. "X<Esc>"), "xt", false)
+      eq({ "* A", "a", c[2], "* B", "b", "* C", "c" }, buf_lines(buf))
+      eq(4, vim.fn.foldclosed(4))
+      eq(4, vim.fn.foldclosed(5))
+      eq(6, vim.fn.foldclosed(7))
+    end
+  end)
+
   -- Emacs org-insert-subheading: a headline below the current line, demoted
   it("inserts subheading below the headline", function()
     local buf = org_buffer({ "* A", "body", "** old" }, { 1, 0 })
