@@ -101,7 +101,6 @@ describe("structure: inserting headings", function()
     eq({ "* A", "***** TODO x", "***** END", "text", "* ", "* B" }, got2)
   end)
 
-  -- Emacs org-insert-subheading: a headline below the current line, demoted
   it("C-RET in Insert mode keeps the next folded heading folded", function()
     for _, c in ipairs({ { "<C-CR>", "* X" }, { "<C-S-CR>", "* TODO X" } }) do
       local buf = org_buffer({ "* A", "a", "* B", "b", "* C", "c" }, { 1, 0 })
@@ -115,6 +114,7 @@ describe("structure: inserting headings", function()
     end
   end)
 
+  -- Emacs org-insert-subheading: a headline below the current line, demoted
   it("inserts subheading below the headline", function()
     local buf = org_buffer({ "* A", "body", "** old" }, { 1, 0 })
     structure.insert_subheading()
