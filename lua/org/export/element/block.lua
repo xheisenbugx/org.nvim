@@ -182,7 +182,7 @@ function P:fill_paragraph(node, ignore_first)
       break
     end
   end
-  if indented and node.type == "paragraph" then
+  if indented then
     -- org-element-normalize-contents measures the lines that start with
     -- text: an unindented line starting with an object doesn't count
     ignore = function(i, l)

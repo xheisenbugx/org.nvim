@@ -65,6 +65,30 @@ describe("export (Emacs features)", function()
     has(html({ " task gamma", "plain" }), "<p>\n task gamma\nplain\n</p>")
   end)
 
+  it("a line starting with an object doesn't count for a verse's indentation either", function()
+    local function verse(lines)
+      local out = html(vim.list_extend({ "#+begin_verse" }, vim.list_extend(lines, { "#+end_verse" })))
+      return (out:gsub("org%x+", "orgID"))
+    end
+    eq(
+      '<p class="verse">\nünïcödé<br />\n<a id="orgID"></a><br />\n</p>\n',
+      verse({ "{{{title}}} ünïcödé", "<<target>>" })
+    )
+    eq(
+      '<p class="verse">\n&nbsp;three<br />\ntwo<br />\n<a id="orgID"></a><br />\n</p>\n',
+      verse({ "{{{title}}}   three", "  two", "<<target>>" })
+    )
+    eq('<p class="verse">\n&nbsp;&nbsp;a<br />\nb<br />\n</p>\n', verse({ "  a", "b" }))
+    eq('<p class="verse">\n<a id="orgID"></a> a<br />\n&nbsp;&nbsp;b<br />\n</p>\n', verse({ "<<target>> a", "  b" }))
+    eq(
+      "#+begin_verse\nünïcödé\n<<target>>\n#+end_verse\n",
+      export.to_string(
+        "org",
+        { body_only = true, lines = { "#+begin_verse", "{{{title}}} ünïcödé", "<<target>>", "#+end_verse" } }
+      )
+    )
+  end)
+
   it("honours tasks:, arch:, stat:, e: and c: options", function()
     local lines = {
       "#+OPTIONS: tasks:todo arch:nil stat:nil e:nil c:t toc:nil num:nil",

@@ -465,10 +465,14 @@ function P:verse_block(L, i, e, aff, name)
     return self:paragraph(L, i, e, aff)
   end
   local pb, nxt = after(L, j, e)
-  local node = attach(M.node("verse-block", { post_blank = pb }), aff)
-  local body = M.remove_indentation(vim.list_slice(L, i + 1, j - 1))
-  local text = table.concat(body, "\n") .. (#body > 0 and "\n" or "")
-  node.contents = self:parse_objects(text, M.RESTRICTIONS["verse-block"], node)
+  local body = vim.list_slice(L, i + 1, j - 1)
+  local node = attach(M.node("verse-block", { post_blank = pb, raw_lines = body }), aff)
+  if #body > 0 then
+    self:fill_paragraph(node)
+  else
+    node.contents = {}
+    node.raw_lines = nil
+  end
   return node, nxt
 end
 
