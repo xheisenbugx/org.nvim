@@ -1,4 +1,5 @@
 local api = require("org.api")
+local date = require("org.date")
 local todo = require("org.todo")
 
 local function setup(on)
@@ -14,15 +15,26 @@ local function mark(state)
 end
 
 describe("checklist extension", function()
+  local saved_now, saved_today
+
   before_each(function()
+    saved_now, saved_today = date.now, date.today
     setup(true)
   end)
 
   after_each(function()
+    date.now, date.today = saved_now, saved_today
     setup(false)
   end)
 
   it("unchecks the boxes of a repeating task marked done", function()
+    local dec10 = date.days_from_civil(2026, 12, 10)
+    date.now = function()
+      return date.from_days(dec10, { hour = 12, min = 0 })
+    end
+    date.today = function()
+      return date.from_days(dec10)
+    end
     local buf = org_buffer({
       "* TODO weekly review",
       "SCHEDULED: <2026-12-07 Mon ++1w>",
