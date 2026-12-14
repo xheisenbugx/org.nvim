@@ -482,7 +482,7 @@ function M.insert_subheading()
   local lists = require("org.lists")
   local line = vim.api.nvim_get_current_line()
   if not parser.headline_level(line) and lists.item_at(0, lnum) then
-    lists.new_item({ pos = { lnum, #line }, split = false })
+    lists.new_item({ pos = { lnum, #line }, split = false, after = true })
     lists.indent_item(1, false)
   else
     M.meta_return_heading({ arg = vim.v.count > 0 and vim.v.count or nil, pos = { lnum, #line }, split = false })
@@ -504,7 +504,7 @@ function M.insert_todo_subheading()
   local line = vim.api.nvim_get_current_line()
   local c = vim.v.count
   if not parser.headline_level(line) and lists.item_at(0, lnum) then
-    lists.new_item({ checkbox = true, pos = { lnum, #line }, split = false })
+    lists.new_item({ checkbox = true, pos = { lnum, #line }, split = false, after = true })
     lists.indent_item(1, false)
   else
     M.meta_return_heading({

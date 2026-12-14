@@ -54,6 +54,25 @@ return {
     },
   },
   {
+    name = "typing at the start of the line below a folded drawer",
+    files = { ["drawer.org"] = { "* TODO Task", ":PROPERTIES:", ":ID: 1", ":END:", "- first" } },
+    open = "drawer.org",
+    setup = { startup_folded = "showall" },
+    steps = {
+      { at = "- first", expect = { screen = { ":PROPERTIES:", "- first" }, no_screen = ":ID: 1" } },
+      { key = "i", expect = { mode = "i" } },
+      { type = "X" },
+      {
+        key = "<Esc>",
+        expect = {
+          line = "^X%- first$",
+          screen = "X- first",
+          no_screen = { ":ID: 1", "invisible region" },
+        },
+      },
+    },
+  },
+  {
     name = "C-RET in Insert mode leaves the next folded heading folded",
     files = { ["outline.org"] = outline },
     open = "outline.org",

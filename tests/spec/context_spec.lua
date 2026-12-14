@@ -534,7 +534,7 @@ describe("context M-RET", function()
     local new = stub("org.lists", "new_item")
     local ins = stub("org.utils", "start_insert")
     context.meta_return()
-    eq({ pos = { 1, 5 }, split = false }, new[1][1])
+    eq({ pos = { 1, 5 }, split = false, after = true }, new[1][1])
     eq(1, #ins)
   end)
 
