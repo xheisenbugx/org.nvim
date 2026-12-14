@@ -8,6 +8,13 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.12.2] - 2026-12-14
+
+### Fixes
+
+- **lists:** Add Normal-mode M-RET item after an item without text ([#487](https://github.com/xheisenbugx/org.nvim/pull/487))
+- **fold:** Let edits at the start of a line below a closed fold through ([#488](https://github.com/xheisenbugx/org.nvim/pull/488))
+
 ## [v3.12.1] - 2026-12-13
 
 ### Fixes
@@ -892,6 +899,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.12.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.1...v3.12.2
 [v3.12.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.0...v3.12.1
 [v3.12.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.11.0...v3.12.0
 [v3.11.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.10.2...v3.11.0
