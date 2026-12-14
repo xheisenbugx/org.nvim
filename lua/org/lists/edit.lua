@@ -94,7 +94,7 @@ end
 --- new item goes before it; otherwise the rest of the item after point
 --- moves to the new item when the line may be split
 --- (`meta_return_split_line`), else the new item goes after the item.
----@param opts? { checkbox?: boolean, pos?: integer[], split?: boolean }
+---@param opts? { checkbox?: boolean, pos?: integer[], split?: boolean, after?: boolean }
 function M.new_item(opts)
   opts = opts or {}
   local bufnr = vim.api.nvim_get_current_buf()
@@ -113,7 +113,7 @@ function M.new_item(opts)
     split = require("org.structure").may_split_line("item")
   end
   local desc = item.tag ~= nil and not item.is_ordered
-  local beforep = pos[1] == item.lnum and pos[2] <= after_bullet_col(first, item)
+  local beforep = not opts.after and pos[1] == item.lnum and pos[2] <= after_bullet_col(first, item)
   local blank_nb = separating_blank_lines(bufnr, item, pos[1])
   local body = item.bullet .. " "
   if opts.checkbox then
