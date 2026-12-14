@@ -421,7 +421,7 @@ function M.meta_return()
   local item = not arg and list_item(lnum) and not is_headline(line)
   local pos, split = meta_return_point(insert_mode, item)
   if item then
-    require("org.lists").new_item({ pos = pos, split = split })
+    require("org.lists").new_item({ pos = pos, split = split, after = not insert_mode })
     after_insert(insert_mode)
     return
   end
@@ -438,7 +438,7 @@ function M.meta_shift_return()
   local item = list_item(lnum) and not is_headline(line)
   local pos, split = meta_return_point(insert_mode, item)
   if item then
-    require("org.lists").new_item({ checkbox = true, pos = pos, split = split })
+    require("org.lists").new_item({ checkbox = true, pos = pos, split = split, after = not insert_mode })
     after_insert(insert_mode)
     return
   end
