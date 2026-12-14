@@ -311,6 +311,64 @@ describe("catch_invisible_edits", function()
     eq({ "* A", "body** B", "b" }, buf_lines(buf))
   end)
 
+  local drawer = { "* TODO Task", ":PROPERTIES:", ":ID: 1", ":END:", "- first" }
+
+  local function below_closed_drawer()
+    local buf = org_buffer(drawer, { 1, 0 })
+    fold.setup_buffer(buf)
+    vim.cmd("normal! zR")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("normal! zc")
+    vim.api.nvim_win_set_cursor(0, { 5, 0 })
+    eq({ false, false }, { fold.line_visible(3), fold.line_visible(4) })
+    return buf
+  end
+
+  it("typing at column 0 below a closed drawer is allowed and keeps it closed", function()
+    local buf = below_closed_drawer()
+    vim.api.nvim_feedkeys(vim.keycode("iX<Esc>"), "xt", false)
+    eq({ "* TODO Task", ":PROPERTIES:", ":ID: 1", ":END:", "X- first" }, buf_lines(buf))
+    eq(false, fold.line_visible(3))
+  end)
+
+  it("<CR> at column 0 below a closed drawer is allowed", function()
+    local buf = below_closed_drawer()
+    vim.api.nvim_feedkeys(vim.keycode("i<CR><Esc>"), "xt", false)
+    eq({ "* TODO Task", ":PROPERTIES:", ":ID: 1", ":END:", "", "- first" }, buf_lines(buf))
+  end)
+
+  it("<M-CR> at column 0 below a closed drawer is allowed", function()
+    local buf = below_closed_drawer()
+    vim.api.nvim_feedkeys(vim.keycode("<M-CR><Esc>"), "xt", false)
+    local lines = buf_lines(buf)
+    eq(drawer[4], lines[4])
+    eq(6, #lines)
+  end)
+
+  it("<Del> at column 0 below a closed drawer is allowed", function()
+    local buf = below_closed_drawer()
+    vim.api.nvim_feedkeys(vim.keycode("i<Del><Esc>"), "xt", false)
+    eq({ "* TODO Task", ":PROPERTIES:", ":ID: 1", ":END:", " first" }, buf_lines(buf))
+  end)
+
+  it("<BS> at column 0 below a closed drawer is still refused", function()
+    local buf = below_closed_drawer()
+    vim.api.nvim_feedkeys(vim.keycode("i<BS><Esc>"), "xt", false)
+    eq(drawer, buf_lines(buf))
+    eq(true, fold.line_visible(3))
+  end)
+
+  it("typing at column 0 of the headline below a closed subtree is allowed", function()
+    local buf = org_buffer({ "* Folded heading", "body", "* Next heading" }, { 1, 0 })
+    fold.setup_buffer(buf)
+    vim.cmd("normal! zR")
+    vim.cmd("normal! zc")
+    eq(false, fold.line_visible(2))
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    vim.api.nvim_feedkeys(vim.keycode("iX<Esc>"), "xt", false)
+    eq({ "* Folded heading", "body", "X* Next heading" }, buf_lines(buf))
+  end)
+
   it("catch_invisible_edits_commands false turns a check off", function()
     if not fold.conceal_supported then
       return
