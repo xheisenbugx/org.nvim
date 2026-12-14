@@ -295,7 +295,7 @@ function M.check_invisible_edit(kind)
   local line = vim.api.nvim_get_current_line()
   local here = not M.line_visible(lnum)
   local at = here or (col >= #line and line_hidden(lnum + 1))
-  local before = here or (col == 0 and line_hidden(lnum - 1))
+  local before = here or (col == 0 and kind == "delete-backward" and line_hidden(lnum - 1))
   if not (at or before) then
     return true
   end
