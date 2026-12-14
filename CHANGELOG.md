@@ -14,6 +14,12 @@ This file is generated from the git history by `make changelog`
 
 - **export:** Drop a verse's indentation the way Emacs does ([#482](https://github.com/xheisenbugx/org.nvim/pull/482))
 
+<details><summary>Tests, CI and chores (1)</summary>
+
+- **test(checklist):** Freeze clock in repeating task spec ([f82f135](https://github.com/xheisenbugx/org.nvim/commit/f82f135184dd839e0e815a18c0d0546d825f1a01))
+
+</details>
+
 ## [v3.12.0] - 2026-12-11
 
 ### Features
