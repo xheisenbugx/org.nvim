@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.12.3] - 2026-12-15
+
+### Fixes
+
+- **lists:** Keep a list item visible when indenting gives it a deeper fold ([#492](https://github.com/xheisenbugx/org.nvim/pull/492))
+
 ## [v3.12.2] - 2026-12-14
 
 ### Fixes
@@ -899,6 +905,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.12.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.2...v3.12.3
 [v3.12.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.1...v3.12.2
 [v3.12.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.0...v3.12.1
 [v3.12.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.11.0...v3.12.0
