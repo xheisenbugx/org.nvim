@@ -1,7 +1,7 @@
 ---
 area: folding
 recipe: scripts/verify/recipes/folding.lua
-keys: org.cycle, org.global_cycle, org.show_everything, org.insert_heading
+keys: org.cycle, org.global_cycle, org.show_everything, org.insert_heading, org.insert_subheading
 modules: lua/org/fold.lua, lua/org/fold
 specs: tests/spec/fold_spec.lua, tests/spec/visibility_spec.lua, tests/spec/ui_folding_visibility_spec.lua, tests/spec/emacs_visibility_parity_spec.lua
 doc: org-folding, org-fold-display, org-cycle-level
@@ -31,6 +31,7 @@ sets what a file shows when it opens.
 | `{{org.global_cycle}}` | overview → contents (every heading) → show all |
 | a heading inserted in a folded tree | stays visible, the tree stays folded |
 | `C-RET` in Insert mode on a folded heading | the new heading shows, the next heading stays folded |
+| `{{org.insert_subheading}}` or `M-Right` on a list item, file fully shown | the new sub-item shows and takes the typed text, with or without a heading above the list |
 
 ## Gotchas
 
@@ -52,3 +53,7 @@ sets what a file shows when it opens.
   typing on them unfolds it (`catch_invisible_edits`). Entering Insert
   mode on a folded heading opens that heading's fold (Vim), so only the
   folds around it say whether an edit kept them.
+- A fully shown file shows its folds through 'foldlevel', the deepest
+  fold it had when it opened. A fold that an edit makes deeper (a list
+  item's first sub-item) starts closed unless the edit opens it; check
+  the screen after the edit, not only the text.
