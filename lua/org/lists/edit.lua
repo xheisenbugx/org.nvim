@@ -27,6 +27,29 @@ local write_struct = shared.write_struct
 -- Item editing
 ---------------------------------------------------------------------------
 
+local function closed_lines(struct)
+  local first, last = struct.items[1].lnum, struct.items[1].end_lnum
+  for _, it in ipairs(struct.items) do
+    last = math.max(last, it.end_lnum)
+  end
+  local closed = {}
+  for l = first, last do
+    closed[l] = vim.fn.foldclosed(l) ~= -1
+  end
+  return first, last, closed
+end
+
+local function open_new_folds(first, last, closed)
+  for l = first, last do
+    for _ = 1, 20 do
+      if closed[l] or vim.fn.foldclosed(l) == -1 then
+        break
+      end
+      pcall(vim.api.nvim_command, l .. "foldopen")
+    end
+  end
+end
+
 --- Number of blank lines to put between items when inserting after
 --- `item` (org-list-separating-blank-lines-number).
 local function separating_blank_lines(bufnr, item, pos_lnum)
@@ -243,6 +266,7 @@ function M.indent_item(delta, with_children, range)
     return false
   end
   return protected(function()
+    local first, last, closed = closed_lines(struct)
     local top = struct.items[1]
     local specialp = not range and item == top and M.automatic_rule("indent")
     if specialp and not with_children then
@@ -344,6 +368,7 @@ function M.indent_item(delta, with_children, range)
     end
     write_struct(struct, ordered_p(bufnr, lnum))
     M.update_checkbox_count_maybe(bufnr, lnum)
+    open_new_folds(first, last, closed)
     return true
   end)
 end
