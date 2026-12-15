@@ -175,6 +175,17 @@ function M.reveal_cursor(context)
   end
 end
 
+local function show_line(lnum)
+  if vim.fn.foldclosed(lnum) ~= -1 and vim.fn.foldclosed(lnum) ~= lnum then
+    local pos = vim.api.nvim_win_get_cursor(0)
+    vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+    vim.cmd("normal! zv")
+    vim.api.nvim_win_set_cursor(0, pos)
+  end
+  M.unconceal(0, lnum, lnum)
+  refresh_ellipsis()
+end
+
 --- Show the context of line `lnum` (org-fold-show-set-visibility):
 --- `detail` is "minimal", "local", "ancestors", "ancestors-full",
 --- "lineage", "tree" or "canonical" (see org-fold-show-context-detail).
@@ -183,7 +194,7 @@ function M.show_context(lnum, detail)
   local f = file()
   local hl = f:headline_at(lnum)
   if not hl then
-    M.unconceal(0, lnum, lnum)
+    show_line(lnum)
     return
   end
   local on_heading = hl.line == lnum
@@ -228,14 +239,7 @@ function M.show_context(lnum, detail)
       end
     end
   end
-  if vim.fn.foldclosed(lnum) ~= -1 and vim.fn.foldclosed(lnum) ~= lnum then
-    local pos = vim.api.nvim_win_get_cursor(0)
-    vim.api.nvim_win_set_cursor(0, { lnum, 0 })
-    vim.cmd("normal! zv")
-    vim.api.nvim_win_set_cursor(0, pos)
-  end
-  M.unconceal(0, lnum, lnum)
-  refresh_ellipsis()
+  show_line(lnum)
 end
 
 --- Make the context around the cursor visible (org-reveal): the headline

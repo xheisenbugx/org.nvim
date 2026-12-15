@@ -87,4 +87,36 @@ return {
       },
     },
   },
+  {
+    name = "a list item's first sub-item stays visible in a fully shown file",
+    files = { ["items.org"] = { "* Day", "- first", "- second", "- third" } },
+    open = "items.org",
+    setup = { startup_folded = "showeverything" },
+    steps = {
+      { at = "- first" },
+      { key = "{{org.insert_subheading}}", expect = { mode = "i" } },
+      { type = "new" },
+      {
+        key = "<Esc>",
+        expect = { line = "^  %- new$", screen = { "- first", "  - new", "- second" }, no_screen = "invisible region" },
+      },
+      { at = "- third" },
+      { key = "<M-Right>", expect = { screen = { "  - new", "- second", "  - third" } } },
+    },
+  },
+  {
+    name = "a list with no heading above it takes a new sub-item's text",
+    files = { ["plain.org"] = { "- first", "- second", "- third" } },
+    open = "plain.org",
+    setup = { startup_folded = "showeverything" },
+    steps = {
+      { at = "- first" },
+      { key = "{{org.insert_subheading}}", expect = { mode = "i" } },
+      { type = "new" },
+      {
+        key = "<Esc>",
+        expect = { line = "^  %- new$", screen = { "- first", "  - new", "- second" }, no_screen = "invisible region" },
+      },
+    },
+  },
 }
