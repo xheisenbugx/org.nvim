@@ -103,10 +103,11 @@ end
 local hidden_cache, hidden_count = {}, 0
 
 -- Neovim with conceal-aware 'wrap' (0.13, neovim#42370) lays out a line it
--- wraps at its extmark-concealed width: screenpos() leaves out the text
--- images drawn in place hide (a real extmark), but still counts
--- `:syn-conceal` and ephemeral conceal like the parser highlighter's. The
--- API that came with it tells it apart from the Neovims before.
+-- wraps at its extmark-concealed width: screenpos() leaves out both the
+-- text images drawn in place hide (a real extmark) and the parser
+-- highlighter's conceal marks (stored in the marktree by org.ui.decorations
+-- on 0.13+), while still counting `:syn-conceal`. The API that came with it
+-- tells it apart from the Neovims before.
 local reflows_conceal = (vim.api --[[@as table]])["nvim__buf_set_conceal_provider"] ~= nil
 
 --- Screen columns hidden before byte `col` of line `lnum` in `win`, which
@@ -173,8 +174,8 @@ local function concealed_before(win, bufnr, lnum, col, list)
         else
           region = nil
           -- link brackets of the parser highlighter (hidden, no
-          -- replacement)
-          if deco and deco.concealed(bufnr, lnum - 1, i) == "" then
+          -- replacement); Neovim 0.13 leaves them out under 'wrap'
+          if not reflowed and deco and deco.concealed(bufnr, lnum - 1, i) == "" then
             hidden = hidden + w
           end
         end

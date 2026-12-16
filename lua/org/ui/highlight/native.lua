@@ -148,22 +148,57 @@ local function load(text)
   return lines
 end
 
-local function flush()
-  scheduled = false
+---@type fun()
+local flush
+
+---@param only_buf? integer
+local function flush_now(only_buf)
+  if only_buf and not pending_bufs[only_buf] then
+    return
+  end
   local texts, bufs = pending, pending_bufs
   pending, pending_bufs = {}, {}
+  local any_done = false
   for text, rr in pairs(texts) do
     local entry = cache[text]
     local lines = entry and load(text)
     if lines and entry then
       fill(lines, entry, rr[1], rr[2])
+      any_done = true
+    elseif entry then
+      -- still in textlock / drawing: keep pending for the scheduled flush
+      local cur = pending[text]
+      pending[text] = cur and { math.min(cur[1], rr[1]), math.max(cur[2], rr[2]) } or rr
     end
   end
-  for buf in pairs(bufs) do
-    if api.nvim_buf_is_valid(buf) then
-      require("org.ui.decorations").render(buf, true)
+  if next(pending) then
+    for buf in pairs(bufs) do
+      pending_bufs[buf] = true
+    end
+    if not scheduled then
+      scheduled = true
+      vim.schedule(flush)
     end
   end
+  if any_done then
+    for buf in pairs(bufs) do
+      if api.nvim_buf_is_valid(buf) then
+        require("org.ui.decorations").render(buf, true)
+      end
+    end
+  end
+end
+
+flush = function()
+  scheduled = false
+  flush_now()
+end
+
+--- Fontify any fragments queued while `bufnr` was measured under textlock
+--- (e.g. `_on_conceal`), if the scratch buffer can be updated now.
+---@param bufnr integer
+function M.flush(bufnr)
+  flush_now(bufnr)
 end
 
 --- The tex groups of lines [r0, r1] (0-based) of `text`, a fragment drawn
