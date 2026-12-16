@@ -744,6 +744,32 @@ describe("images in place of the link", function()
     assert(placed, err)
   end)
 
+  it("places an inline image right after a concealed link on the same line", function()
+    local buf = file_buffer("after_link.org", {
+      "see [[https://example.org/long][desc]] and [[file:dog.png]]",
+      "",
+    })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    eq(1, images.show_links(buf, 1, 2))
+    vim.wo.wrap = true
+    vim.cmd("redraw!")
+    images.sync()
+    local l = live()
+    local sp = vim.fn.screenpos(0, 1, 1)
+    -- "see " (4) + "desc" (4) + " and " (5) = 13 columns before the image
+    eq({ sp.row, sp.col + 13 }, { l[1].row, l[1].col })
+    -- and under 'nowrap', where Neovim 0.13 doesn't reflow conceals
+    vim.wo.wrap = false
+    local placed, err = pcall(function()
+      vim.cmd("redraw!")
+      images.sync()
+      l = live()
+      eq({ sp.row, sp.col + 13 }, { l[1].row, l[1].col })
+    end)
+    vim.wo.wrap = true
+    assert(placed, err)
+  end)
+
   it("fits an image in the columns left after the text before it", function()
     local buf = file_buffer("narrow.org", { string.rep("x", 60) .. " [[file:cat.png]]", "" })
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
