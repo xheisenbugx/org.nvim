@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.13.0] - 2026-12-16
+
+### Features
+
+- **ui:** Support Neovim 0.13 conceal-aware 'wrap' ([#496](https://github.com/xheisenbugx/org.nvim/pull/496))
+
 ## [v3.12.3] - 2026-12-15
 
 ### Fixes
@@ -905,6 +911,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.13.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.3...v3.13.0
 [v3.12.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.2...v3.12.3
 [v3.12.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.1...v3.12.2
 [v3.12.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.0...v3.12.1
