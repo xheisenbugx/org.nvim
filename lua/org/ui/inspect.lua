@@ -72,7 +72,7 @@ function M.at(bufnr, row, col)
     end
     for _, x in ipairs(pos.extmarks or {}) do
       local o = x.opts or {}
-      if o.hl_group or o.spell ~= nil or o.conceal then
+      if x.ns ~= "org.decorations.conceal" and (o.hl_group or o.spell ~= nil or o.conceal) then
         out[#out + 1] = {
           source = x.ns ~= "" and x.ns or tostring(x.ns_id),
           hl_group = o.hl_group,

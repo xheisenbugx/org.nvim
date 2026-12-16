@@ -322,3 +322,157 @@ describe("ui: src block languages", function()
     ok(hl.has(4, 1, "orgsrcblock_lua"), hl.groups(4, 1))
   end)
 end)
+
+describe("ui decorations: conceal-aware wrap", function()
+  local has_conceal_provider = (vim.api --[[@as table]])["nvim__buf_set_conceal_provider"] ~= nil
+
+  local function need_conceal_wrap()
+    if not has_conceal_provider then
+      error({ skip = "requires Neovim 0.13 conceal-aware 'wrap'" }, 0)
+    end
+  end
+
+  local function row_height(row)
+    return vim.api.nvim_win_text_height(0, { start_row = row, end_row = row }).all
+  end
+
+  after_each(function()
+    pcall(vim.cmd, "silent! %bwipeout!")
+  end)
+
+  it("wraps lines with concealed links at their visible width", function()
+    need_conceal_wrap()
+    local width = vim.api.nvim_win_get_width(0)
+    local url = "https://example.com/" .. string.rep("a", width + 20)
+    org_buffer({ "see [[" .. url .. "][short]] end", "cursor" }, { 2, 0 })
+    vim.wo.wrap = true
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+    vim.wo.conceallevel = 0
+    vim.cmd("redraw!")
+    ok(row_height(0) >= 2, "unconcealed link should wrap across multiple rows")
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+  end)
+
+  it("reflows after edits, undo, redo, and toggling descriptive links", function()
+    need_conceal_wrap()
+    local width = vim.api.nvim_win_get_width(0)
+    local url = "https://example.com/" .. string.rep("a", width + 20)
+    local line = "see [[" .. url .. "][short]] end"
+    org_buffer({ line, "cursor" }, { 2, 0 })
+    vim.wo.wrap = true
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    -- Toggling descriptive links expands and collapses wrapped height
+    require("org.links").toggle_link_display()
+    vim.cmd("redraw!")
+    ok(row_height(0) >= 2, "literal link display should wrap")
+    require("org.links").toggle_link_display()
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    -- Breaking the link via edit, then undo and redo
+    vim.o.undolevels = vim.o.undolevels
+    local close_col = line:find("]]", 1, true) - 1
+    vim.api.nvim_win_set_cursor(0, { 1, close_col })
+    vim.cmd("normal! xx")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("redraw!")
+    ok(row_height(0) >= 2, "broken link should wrap across multiple rows")
+
+    vim.cmd("silent undo")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    vim.cmd("silent redo")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("redraw!")
+    ok(row_height(0) >= 2, "redone broken link should wrap again")
+
+    vim.cmd("silent undo")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+  end)
+
+  it("invalidates multi-line links, nowrap edits, and detached buffers", function()
+    need_conceal_wrap()
+    local width = vim.api.nvim_win_get_width(0)
+    local url = "https://example.com/" .. string.rep("a", width + 20)
+    local buf = org_buffer({ "see [[" .. url .. "][part one", "part two]] end", "cursor" }, { 3, 0 })
+    vim.wo.wrap = true
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    -- Removing ]] on line 2 un-conceals line 1
+    vim.o.undolevels = vim.o.undolevels
+    vim.api.nvim_win_set_cursor(0, { 2, 8 })
+    vim.cmd("normal! xx")
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    vim.cmd("redraw!")
+    ok(row_height(0) >= 2, "breaking multi-line link on line 2 should unwrap line 1")
+
+    vim.cmd("silent undo")
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    -- Under nowrap, editing a row clears stale marks in org.decorations.conceal
+    local ns_conceal = vim.api.nvim_get_namespaces()["org.decorations.conceal"]
+    ok(ns_conceal ~= nil)
+    vim.wo.wrap = false
+    vim.api.nvim_buf_set_lines(buf, 0, 2, false, { "plain line one", "plain line two" })
+    vim.cmd("redraw!")
+    eq({}, vim.api.nvim_buf_get_extmarks(buf, ns_conceal, 0, -1, {}))
+
+    -- Detaching clears conceal marks
+    vim.wo.wrap = true
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "see [[" .. url .. "][short]] end" })
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+    vim.bo[buf].filetype = "text"
+    vim.cmd("redraw!")
+    eq({}, vim.api.nvim_buf_get_extmarks(buf, ns_conceal, 0, -1, {}))
+  end)
+
+  it("reflows lines with hidden emphasis markers", function()
+    need_conceal_wrap()
+    local deco = require("org.ui.decorations")
+    local win = vim.api.nvim_get_current_win()
+    local width = vim.api.nvim_win_get_width(win)
+    local textoff = vim.fn.getwininfo(win)[1].textoff
+    local avail = width - textoff
+    -- Visible text fits on one row; adding 2 emphasis markers overflows by 1 column
+    local body = string.rep("x", avail - 1)
+    local buf = org_buffer({ "*" .. body .. "*", "cursor" }, { 2, 0 })
+    vim.b[buf].org_hide_emphasis_markers = true
+    deco.render(buf)
+    vim.wo.wrap = true
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    eq(1, row_height(0))
+
+    vim.b[buf].org_hide_emphasis_markers = false
+    deco.render(buf)
+    vim.cmd("redraw!")
+    eq(2, row_height(0))
+  end)
+
+  it("does not duplicate conceal marks in :Org inspect", function()
+    local inspect = require("org.ui.inspect")
+    local buf = org_buffer({ "see [[https://example.com][desc]]", "cursor" }, { 2, 0 })
+    vim.wo.wrap = true
+    vim.wo.conceallevel = 2
+    vim.cmd("redraw!")
+    for _, item in ipairs(inspect.at(buf, 0, 4)) do
+      ok(item.source ~= "org.decorations.conceal", vim.inspect(item))
+    end
+  end)
+end)
