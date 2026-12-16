@@ -212,9 +212,10 @@ describe("present", function()
     setup({})
     org_buffer(DECK, { 1, 0 })
     present.start()
+    local present_ns = vim.api.nvim_create_namespace("org_present")
     local function conceals()
       local out = {}
-      for _, m in ipairs(vim.api.nvim_buf_get_extmarks(present.state.buf, -1, 0, -1, { details = true })) do
+      for _, m in ipairs(vim.api.nvim_buf_get_extmarks(present.state.buf, present_ns, 0, -1, { details = true })) do
         local d = m[4]
         if d.conceal or d.conceal_lines then
           out[#out + 1] = { m[2], m[3], d.end_col }

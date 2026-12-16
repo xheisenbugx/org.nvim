@@ -93,8 +93,8 @@ describe("conceal-aware wrap (Neovim 0.13+)", function()
     skip_without_013()
     -- 20 bold single-letter words: raw "*a* " * 15 = 60 cols (2 rows), visible "a " * 15 = 30 cols (1 row)
     local emph = string.rep("*a* ", 15)
-    -- 6 "\longrightarrow " = 96 cols raw (3 rows), visible "⟶ " * 6 = 12 cols (1 row)
-    local ents = string.rep("\\longrightarrow ", 6)
+    -- 6 "\leftrightarrow " = 96 cols raw (3 rows), visible "↔ " * 6 = 12 cols (1 row)
+    local ents = string.rep("\\leftrightarrow ", 6)
     local buf = org_buffer({ emph, ents, "cursor" }, { 3, 0 })
     local win = track_win(buf, { 3, 0 })
     eq(1, row_height(win, 0))
@@ -120,6 +120,8 @@ describe("conceal-aware wrap (Neovim 0.13+)", function()
     local target = "https://example.com/" .. string.rep("segment/", 9)
     local line = "See [[" .. target .. "][Description]] end"
     local buf = org_buffer({ line, "other" }, { 2, 0 })
+    -- Break the initial undo block from org_buffer() so undo stops at the initial text
+    vim.bo[buf].undolevels = vim.bo[buf].undolevels
     local win = track_win(buf, { 2, 0 })
     eq(1, row_height(win, 0))
     ok(#conceal_marks(buf, 0) > 0)
@@ -138,6 +140,7 @@ describe("conceal-aware wrap (Neovim 0.13+)", function()
     ok(#conceal_marks(buf, 0) > 0)
 
     -- Replace with plain text via multi-line edit, then undo
+    vim.bo[buf].undolevels = vim.bo[buf].undolevels
     vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "plain first", "plain second" })
     eq(1, row_height(win, 0))
     eq(1, row_height(win, 1))
@@ -167,7 +170,7 @@ describe("conceal-aware wrap (Neovim 0.13+)", function()
     local target = "https://example.com/" .. string.rep("segment/", 9)
     local link_line = "See [[" .. target .. "][Description]] end"
     local emph_line = string.rep("*a* ", 15)
-    local ent_line = string.rep("\\longrightarrow ", 6)
+    local ent_line = string.rep("\\leftrightarrow ", 6)
     local buf = org_buffer({ link_line, emph_line, ent_line, "cursor" }, { 4, 0 })
     local win = track_win(buf, { 4, 0 })
 

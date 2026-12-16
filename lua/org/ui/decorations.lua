@@ -989,13 +989,13 @@ local function on_reload(_, bufnr)
   end
 end
 
--- (`:edit!` and unloading the buffer stop the listener, drop extmarks and
--- reset `b_conceal_providers`: `attach` starts them again when the buffer is
--- set up anew)
+-- (`:edit!` and unloading the buffer stop the listener; `:edit!` resets
+-- `b_conceal_providers` while `:bunload` does not, so `disable_conceal_provider`
+-- balances `:bunload` and safely ignores `:edit!`'s already-zero counter)
 local function on_detach(_, bufnr)
   tracked[bufnr] = nil
   edits[bufnr] = nil
-  conceal_provider[bufnr] = nil
+  disable_conceal_provider(bufnr)
   conceal_synced[bufnr] = nil
 end
 
@@ -1209,7 +1209,7 @@ local function redraw_changed(bufnr, c, s, e)
     end
   end
   if lo then
-    pcall(vim.api.nvim__redraw, { buf = bufnr, range = { lo, hi + 1 } })
+    pcall(vim.api.nvim__redraw, { buf = bufnr, range = { lo, hi + 1 }, flush = false })
   end
 end
 
@@ -1546,11 +1546,14 @@ local function on_spell_nav(_, _, bufnr, srow, _, erow)
   end
 end
 
+local in_conceal = false
 local function on_conceal(_, _, bufnr, row)
-  if not attached[bufnr] then
+  if in_conceal or not attached[bufnr] then
     return
   end
+  in_conceal = true
   local ok, err = pcall(sync_conceal_row, bufnr, row)
+  in_conceal = false
   if not ok then
     failed(err)
   end
@@ -1646,6 +1649,10 @@ end
 function M.line_marks(bufnr, row)
   if not attached[bufnr] then
     return {}
+  end
+  local native = package.loaded["org.ui.highlight.native"]
+  if native and native.flush_pending then
+    native.flush_pending(bufnr)
   end
   local out = {}
   for _, m in ipairs(rows_for(bufnr, row, row)[row] or {}) do

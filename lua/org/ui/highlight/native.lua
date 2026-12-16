@@ -152,17 +152,42 @@ local function flush()
   scheduled = false
   local texts, bufs = pending, pending_bufs
   pending, pending_bufs = {}, {}
+  local retry = false
   for text, rr in pairs(texts) do
     local entry = cache[text]
     local lines = entry and load(text)
     if lines and entry then
       fill(lines, entry, rr[1], rr[2])
+    elseif entry then
+      pending[text] = rr
+      retry = true
     end
+  end
+  if retry then
+    for buf in pairs(bufs) do
+      pending_bufs[buf] = true
+    end
+    if not scheduled then
+      scheduled = true
+      vim.schedule(flush)
+    end
+    return
   end
   for buf in pairs(bufs) do
     if api.nvim_buf_is_valid(buf) then
       require("org.ui.decorations").render(buf, true)
     end
+  end
+end
+
+--- Fontify any deferred fragments of `bufnr` right away when outside
+--- textlock (e.g. when `_on_conceal` hit textlock during an edit and a
+--- caller then asks for `decorations.line_marks()` before the scheduled
+--- flush runs).
+---@param bufnr integer
+function M.flush_pending(bufnr)
+  if pending_bufs[bufnr] then
+    flush()
   end
 end
 
