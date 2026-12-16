@@ -104,8 +104,9 @@ local hidden_cache, hidden_count = {}, 0
 
 -- Neovim with conceal-aware 'wrap' (0.13, neovim#42370) lays out a line it
 -- wraps at its extmark-concealed width: screenpos() leaves out the text
--- images drawn in place hide (a real extmark), but still counts
--- `:syn-conceal` and ephemeral conceal like the parser highlighter's. The
+-- images drawn in place hide (a real extmark) and, when the buffer uses
+-- org.ui.decorations's conceal provider, the parser highlighter's concealed
+-- spans too, while still counting `:syn-conceal` and ephemeral conceal. The
 -- API that came with it tells it apart from the Neovims before.
 local reflows_conceal = (vim.api --[[@as table]])["nvim__buf_set_conceal_provider"] ~= nil
 
@@ -136,7 +137,19 @@ local function concealed_before(win, bufnr, lnum, col, list)
   end
   -- (a line the cursor reveals is laid out with its text, as before)
   local reflowed = reflows_conceal and syntax and vim.wo[win].wrap
-  local parts = { win, bufnr, vim.b[bufnr].changedtick, lnum, col, level, tostring(syntax), tostring(reflowed) }
+  local deco = package.loaded["org.ui.decorations"]
+  local parser_reflowed = reflowed and deco ~= nil and deco.has_conceal_provider(bufnr)
+  local parts = {
+    win,
+    bufnr,
+    vim.b[bufnr].changedtick,
+    lnum,
+    col,
+    level,
+    tostring(syntax),
+    tostring(reflowed),
+    tostring(parser_reflowed),
+  }
   for _, r in ipairs(ranges) do
     parts[#parts + 1] = r[1] .. "-" .. r[2]
   end
@@ -146,7 +159,6 @@ local function concealed_before(win, bufnr, lnum, col, list)
   end
   local line = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ""
   local hidden = 0
-  local deco = package.loaded["org.ui.decorations"]
   vim.api.nvim_win_call(win, function()
     local i, region = 0, nil
     while i < math.min(col, #line) do
@@ -173,8 +185,8 @@ local function concealed_before(win, bufnr, lnum, col, list)
         else
           region = nil
           -- link brackets of the parser highlighter (hidden, no
-          -- replacement)
-          if deco and deco.concealed(bufnr, lnum - 1, i) == "" then
+          -- replacement), unless Neovim already reflows them
+          if not parser_reflowed and deco and deco.concealed(bufnr, lnum - 1, i) == "" then
             hidden = hidden + w
           end
         end

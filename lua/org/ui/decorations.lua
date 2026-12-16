@@ -12,6 +12,12 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("org.decorations")
 
+-- Neovim 0.13+ (neovim#42370) reflows wrapped lines at their persistent
+-- extmark-concealed width when a buffer registers `_on_conceal` via
+-- `nvim__buf_set_conceal_provider`. Ephemeral conceals in `on_line` do not
+-- reflow; on Neovim 0.10-0.12 this API is absent and behavior is unchanged.
+local set_conceal_provider = (vim.api --[[@as table]])["nvim__buf_set_conceal_provider"] ---@type fun(bufnr: integer, enabled: boolean)?
+
 --- The UTF-8 form of an entity (org-entities), e.g. `M.entities.alpha`.
 M.entities = setmetatable({}, {
   __index = function(_, name)
@@ -855,15 +861,24 @@ local cache = {} ---@type table<integer, org.ui.decorations.Cache>
 --- are refreshed by `render` (attach, toggles, C-c C-c on a keyword), when
 --- the configuration changes and whenever a parse of the current text is
 --- cached anyway.
-local ui_cache = {} ---@type table<integer, { ui: table, cfg: table, file: org.File? }>
+local ui_cache = {} ---@type table<integer, { ui: table, cfg: table, pretty: boolean?, file: org.File? }>
 
 local function provider_ui(bufnr)
   local cfg = require("org.config").opts.ui
   local c = ui_cache[bufnr]
   local file = require("org.files").cached_buffer(bufnr)
-  if not c or c.cfg ~= cfg or (file and file ~= c.file) then
+  local pretty ---@type boolean?
+  if vim.api.nvim_buf_is_valid(bufnr) then
+    pretty = vim.b[bufnr].org_pretty_entities
+  end
+  if not c or c.cfg ~= cfg or c.pretty ~= pretty or (file and file ~= c.file) then
     local ok, ui = pcall(M.ui_options, bufnr, file)
-    c = { ui = ok and ui or vim.deepcopy(cfg), cfg = cfg, file = file or require("org.files").cached_buffer(bufnr) }
+    c = {
+      ui = ok and ui or vim.deepcopy(cfg),
+      cfg = cfg,
+      pretty = pretty,
+      file = file or require("org.files").cached_buffer(bufnr),
+    }
     ui_cache[bufnr] = c
   end
   return c.ui
@@ -889,6 +904,36 @@ end
 
 -- (the rows whose inline marks are placed, see `sync_inline` below)
 local inline_synced = {} ---@type table<integer, { tick: integer, ui: table, rows: table<integer, boolean> }>
+
+-- Persistent conceal marks for Neovim 0.13+ conceal-aware 'wrap': populated on
+-- demand by `_on_conceal` while `hl_group` / `spell` stay ephemeral in `on_line`.
+local ns_conceal = vim.api.nvim_create_namespace("org.decorations.conceal")
+---@class org.ui.decorations.ConcealSynced
+---@field tick integer
+---@field ui table
+---@field bvars string
+---@field rows table<integer, boolean>
+---@field stale table<integer, boolean>
+local conceal_synced = {} ---@type table<integer, org.ui.decorations.ConcealSynced>
+local conceal_provider = {} ---@type table<integer, boolean>
+
+local function enable_conceal_provider(bufnr)
+  if set_conceal_provider and not conceal_provider[bufnr] and vim.api.nvim_buf_is_valid(bufnr) then
+    if pcall(set_conceal_provider, bufnr, true) then
+      conceal_provider[bufnr] = true
+    end
+  end
+end
+
+local function disable_conceal_provider(bufnr)
+  if conceal_provider[bufnr] then
+    conceal_provider[bufnr] = nil
+    if set_conceal_provider and vim.api.nvim_buf_is_valid(bufnr) then
+      -- lint: allow pcall: vim.api.nvim__buf_set_conceal_provider cleanup on detach/wipeout
+      pcall(set_conceal_provider, bufnr, false)
+    end
+  end
+end
 
 --- (how many times rows were kept over an edit, and how many rows done
 --- were looked at to keep them, for the specs)
@@ -944,17 +989,25 @@ local function on_reload(_, bufnr)
   end
 end
 
--- (`:edit!` and unloading the buffer stop the listener: `attach` starts it
--- again when the buffer is set up anew)
+-- (`:edit!` and unloading the buffer stop the listener, drop extmarks and
+-- reset `b_conceal_providers`: `attach` starts them again when the buffer is
+-- set up anew)
 local function on_detach(_, bufnr)
   tracked[bufnr] = nil
   edits[bufnr] = nil
+  conceal_provider[bufnr] = nil
+  conceal_synced[bufnr] = nil
 end
 
---- The buffer variables the decorations follow (org.ui.highlight `add_marks`).
+--- The buffer variables the decorations follow (org.ui.highlight `add_marks`
+--- and `ui_options`).
 local function bvars(bufnr)
   local b = vim.b[bufnr]
-  return tostring(b.org_hide_emphasis_markers) .. tostring(b.org_link_descriptive)
+  return tostring(b.org_hide_emphasis_markers)
+    .. "\0"
+    .. tostring(b.org_link_descriptive)
+    .. "\0"
+    .. tostring(b.org_pretty_entities)
 end
 
 --- Whether an edit that turned line `old` into `new` changes only the
@@ -1020,6 +1073,13 @@ local function carried(bufnr, c, tick, ui)
   if synced and not (synced.tick == c.tick and synced.ui == ui) then
     synced = nil
   end
+  -- (the persistent conceal marks of the rows kept stay where they are;
+  -- dropped rows are queued in `stale` so `sync_conceal_row` / `draw_win`
+  -- clears them outside `on_line`)
+  local csynced = conceal_synced[bufnr] ---@type org.ui.decorations.ConcealSynced?
+  if csynced and not (csynced.tick == c.tick and csynced.ui == ui and csynced.bvars == c.bvars) then
+    csynced = nil
+  end
   -- (what the rows dropped drew, see `redraw_changed`)
   local before = { rows = {}, done = {}, edits = e } ---@type org.ui.decorations.Before
   local function drop(row)
@@ -1032,6 +1092,10 @@ local function carried(bufnr, c, tick, ui)
         c.ndone = c.ndone - 1
         if synced then
           synced.rows[row] = nil
+        end
+        if csynced and csynced.rows[row] then
+          csynced.rows[row] = nil
+          csynced.stale[row] = true
         end
         return
       end
@@ -1059,6 +1123,9 @@ local function carried(bufnr, c, tick, ui)
   end
   if synced then
     synced.tick = tick
+  end
+  if csynced then
+    csynced.tick = tick
   end
   c.tick = tick
   c.before = before
@@ -1353,6 +1420,86 @@ local function late_rows(bufnr, row)
   end
 end
 
+--- Clear stale persistent conceal marks from `ns_conceal` (safe from `on_win`
+--- and `_on_conceal`, never from `on_line`).
+---@param c org.ui.decorations.Cache
+local function flush_conceal_stale(bufnr, c)
+  local synced = conceal_synced[bufnr]
+  if not synced then
+    return nil
+  end
+  if synced.tick ~= c.tick or synced.ui ~= c.ui or synced.bvars ~= c.bvars then
+    vim.api.nvim_buf_clear_namespace(bufnr, ns_conceal, 0, -1)
+    conceal_synced[bufnr] = nil
+    return nil
+  end
+  if next(synced.stale) then
+    for r in pairs(synced.stale) do
+      vim.api.nvim_buf_clear_namespace(bufnr, ns_conceal, r, r + 1)
+    end
+    synced.stale = {}
+  end
+  return synced
+end
+
+--- Populate persistent conceal marks for 0-based `row` in `ns_conceal`
+--- (Neovim 0.13+ `_on_conceal`), so Neovim reflows wrapped lines at their
+--- concealed width. All `hl_group` / `spell` decorations stay ephemeral in
+--- `on_line`.
+local function sync_conceal_row(bufnr, row)
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+  local n = vim.api.nvim_buf_line_count(bufnr)
+  if row < 0 or row >= n then
+    return
+  end
+  local tick = vim.api.nvim_buf_get_changedtick(bufnr)
+  local ui = provider_ui(bufnr)
+  local bv = bvars(bufnr)
+  local synced = conceal_synced[bufnr] ---@type org.ui.decorations.ConcealSynced?
+  if synced and synced.tick == tick and synced.ui == ui and synced.bvars == bv then
+    if next(synced.stale) then
+      for r in pairs(synced.stale) do
+        vim.api.nvim_buf_clear_namespace(bufnr, ns_conceal, r, r + 1)
+      end
+      synced.stale = {}
+    end
+    if synced.rows[row] then
+      return
+    end
+  end
+  local rows = rows_for(bufnr, row, row)
+  local c = cache[bufnr]
+  if not c then
+    return
+  end
+  synced = flush_conceal_stale(bufnr, c)
+  if not synced then
+    synced = { tick = c.tick, ui = c.ui, bvars = c.bvars, rows = {}, stale = {} }
+    conceal_synced[bufnr] = synced
+  end
+  if synced.rows[row] then
+    return
+  end
+  vim.api.nvim_buf_clear_namespace(bufnr, ns_conceal, row, row + 1)
+  synced.rows[row] = true
+  for _, m in ipairs(rows[row] or {}) do
+    if not is_persistent(m) then
+      local o = m[2]
+      if o.conceal ~= nil then
+        pcall(vim.api.nvim_buf_set_extmark, bufnr, ns_conceal, row, m[1], {
+          end_col = o.end_col,
+          end_row = o.end_row,
+          conceal = o.conceal,
+          undo_restore = false,
+          priority = o.priority,
+        })
+      end
+    end
+  end
+end
+
 --- The rows of `bufnr` window `win` draws, [toprow, botrow], computed for
 --- on_line.
 local function draw_win(win, bufnr, toprow, botrow)
@@ -1368,6 +1515,9 @@ local function draw_win(win, bufnr, toprow, botrow)
     or { { toprow, botrow } }
   for _, r in ipairs(ranges) do
     sync_inline(bufnr, rows_for(bufnr, r[1], r[2]), r[1], r[2])
+  end
+  if set_conceal_provider and cache[bufnr] then
+    flush_conceal_stale(bufnr, cache[bufnr])
   end
 end
 
@@ -1391,6 +1541,16 @@ local function on_spell_nav(_, _, bufnr, srow, _, erow)
     return
   end
   local ok, err = pcall(spell_nav, bufnr, srow, erow)
+  if not ok then
+    failed(err)
+  end
+end
+
+local function on_conceal(_, _, bufnr, row)
+  if not attached[bufnr] then
+    return
+  end
+  local ok, err = pcall(sync_conceal_row, bufnr, row)
   if not ok then
     failed(err)
   end
@@ -1427,11 +1587,38 @@ local provider = {
     if not marks then
       return
     end
+    local cs = set_conceal_provider and conceal_synced[bufnr]
+    local persistent_conceal = cs ~= nil
+      and c ~= nil
+      and cs.tick == c.tick
+      and cs.ui == c.ui
+      and cs.bvars == c.bvars
+      and cs.rows[row] == true
     for _, m in ipairs(marks) do
       if not is_persistent(m) then
-        -- (org.ui.emphasis makes its marks ephemeral: no copy per redraw)
-        local opts = m[2].ephemeral and m[2] or vim.tbl_extend("force", m[2], { ephemeral = true })
-        pcall(vim.api.nvim_buf_set_extmark, bufnr, ns, row, m[1], opts)
+        local o = m[2]
+        if persistent_conceal and o.conceal ~= nil then
+          -- Persistent conceal marks in `ns_conceal` already handle concealing
+          -- for this row on Neovim 0.13+; only emit `hl_group` / `spell`
+          -- ephemerally here.
+          if o.hl_group or o.spell ~= nil or o.virt_text then
+            pcall(vim.api.nvim_buf_set_extmark, bufnr, ns, row, m[1], {
+              end_col = o.end_col,
+              end_row = o.end_row,
+              hl_group = o.hl_group,
+              priority = o.priority,
+              spell = o.spell,
+              virt_text = o.virt_text,
+              virt_text_pos = o.virt_text_pos,
+              hl_mode = o.hl_mode,
+              ephemeral = true,
+            })
+          end
+        else
+          -- (org.ui.emphasis makes its marks ephemeral: no copy per redraw)
+          local opts = o.ephemeral and o or vim.tbl_extend("force", o, { ephemeral = true })
+          pcall(vim.api.nvim_buf_set_extmark, bufnr, ns, row, m[1], opts)
+        end
       end
     end
   end,
@@ -1439,8 +1626,12 @@ local provider = {
   -- uses for the same purpose)
   _on_spell_nav = on_spell_nav,
 }
+if set_conceal_provider then
+  provider._on_conceal = on_conceal
+end
 if not pcall(vim.api.nvim_set_decoration_provider, ns, provider) then
   provider._on_spell_nav = nil
+  provider._on_conceal = nil
   vim.api.nvim_set_decoration_provider(ns, provider)
 end
 
@@ -1490,6 +1681,14 @@ function M.concealed(bufnr, row, col)
   return nil
 end
 
+--- Whether `bufnr` has the Neovim 0.13+ persistent conceal provider enabled
+--- (so Neovim reflows parser conceals under 'wrap').
+---@param bufnr integer
+---@return boolean
+function M.has_conceal_provider(bufnr)
+  return conceal_provider[bufnr] == true
+end
+
 --- Recompute on the next redraw (e.g. after `ui` options changed), and
 --- redraw now unless `later`.
 ---@param later? boolean
@@ -1502,7 +1701,9 @@ function M.render(bufnr, later)
   ui_cache[bufnr] = nil
   num_cache[bufnr] = nil
   inline_synced[bufnr] = nil
+  conceal_synced[bufnr] = nil
   vim.api.nvim_buf_clear_namespace(bufnr, ns_inline, 0, -1)
+  vim.api.nvim_buf_clear_namespace(bufnr, ns_conceal, 0, -1)
   pcall(vim.api.nvim__redraw, { buf = bufnr, valid = false, flush = not later })
 end
 
@@ -1519,6 +1720,7 @@ end
 --- Stop drawing the decorations of `bufnr` (its filetype changed).
 function M.detach(bufnr)
   attached[bufnr] = nil
+  disable_conceal_provider(bufnr)
   -- (the BufWipeout autocmd that forgets the rest goes with the group)
   pcall(vim.api.nvim_del_augroup_by_name, "org.decorations." .. bufnr)
   local hl = package.loaded["org.ui.highlight"]
@@ -1550,6 +1752,7 @@ function M.attach(bufnr, force)
   end
   local first = not attached[bufnr]
   attached[bufnr] = true
+  enable_conceal_provider(bufnr)
   if not tracked[bufnr] then
     tracked[bufnr] = vim.api.nvim_buf_attach(bufnr, false, {
       on_bytes = on_bytes,
@@ -1570,11 +1773,13 @@ function M.attach(bufnr, force)
     buffer = bufnr,
     callback = function()
       attached[bufnr] = nil
+      disable_conceal_provider(bufnr)
       cache[bufnr] = nil
       edits[bufnr], tracked[bufnr] = nil, nil
       ui_cache[bufnr] = nil
       num_cache[bufnr] = nil
       inline_synced[bufnr] = nil
+      conceal_synced[bufnr] = nil
       local hl = package.loaded["org.ui.highlight"]
       if hl then
         hl.detach(bufnr)

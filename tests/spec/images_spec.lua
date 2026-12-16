@@ -842,6 +842,7 @@ describe("images in place of the link", function()
 
   it("puts the image after the text shown, not counting concealed link parts", function()
     local buf = file_buffer("hidden.org", { "[[https://orgmode.org][site]] [[file:dog.png]]", "" })
+    vim.wo.wrap = true
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
     images.show_links(buf, 1, 1)
     images.sync()
@@ -850,9 +851,17 @@ describe("images in place of the link", function()
     for _, m in ipairs(require("org.ui.decorations").line_marks(buf, 0)) do
       concealed = concealed or (m[1] == 0 and m[2].conceal == "" and vim.wo.conceallevel >= 2)
     end
-    -- only "site " shows before the image
+    -- only "site " shows before the image (both wrapped with Neovim 0.13
+    -- conceal-aware reflow and unwrapped without reflow)
     ok(concealed, "the link brackets are hidden")
     eq(6, live()[1].col)
+    vim.wo.wrap = false
+    local placed, err = pcall(function()
+      images.sync()
+      eq(6, live()[1].col)
+    end)
+    vim.wo.wrap = true
+    assert(placed, err)
   end)
 end)
 
