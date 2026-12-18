@@ -180,6 +180,38 @@ describe("transclusion source", function()
     ok(res.sources[dir .. "/src.org"])
   end)
 
+  it("transcludes a custom link type through its transclude function", function()
+    require("org").setup({
+      org_directory = root .. "/tests/fixtures",
+      links = {
+        types = {
+          note = {
+            follow = function() end,
+            transclude = function(path)
+              local name, search = path:match("^(.-)::(.*)$")
+              return { path = dir .. "/" .. (name or path) .. ".org", search = search }
+            end,
+          },
+        },
+      },
+      extensions = { transclusion = { watch = false } },
+    })
+    local res = assert(resolve("[[note:src::*Beta]]"))
+    eq({
+      "* Beta",
+      "Beta text.",
+      "",
+      "#+NAME: tbl",
+      "| a | b |",
+      "",
+      "A paragraph with <<here>> a target",
+      "on two lines.",
+    }, res.lines)
+    eq("src.org::*Beta", res.label)
+    res = assert(resolve("[[note:src]] :lines 1-2"))
+    eq({ "#+title: Source", "Intro before the first headline." }, res.lines)
+  end)
+
   it("excludes elements, keeps only contents and drops the first heading", function()
     local res = assert(resolve('[[file:src.org::#alpha]] :exclude-elements "drawer keyword planning"'))
     eq({

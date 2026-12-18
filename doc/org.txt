@@ -4161,6 +4161,7 @@ function (follow) or a table: >lua
       face = "DiagnosticWarn",
       insert_description = function(link, desc) return link:sub(6) end,
       preview = function(path, ctx) end,   -- image file: see |org-images|
+      transclude = function(path, ctx) end, -- see |org-extensions-transclusion|
     } } }
 <
 `links.make_description(link, desc)` gives other links a default
@@ -13859,8 +13860,22 @@ The link is required and comes first; properties follow it:
 
 Links can be `file:` links with a search option (`::*Heading`,
 `::#custom-id`, `::name` of a `#+NAME:` element or a `<<target>>`
-paragraph, `::/regexp/` or `::N` for text files), `id:` links, or links
-into the same file (`[[*Heading]]`). A heading's whole subtree is taken,
+paragraph, `::/regexp/` or `::N` for text files), `id:` links, links
+into the same file (`[[*Heading]]`), or links of a custom type whose
+`links.types` entry has a `transclude(path, ctx)` function. That function
+returns a table: the file as `path`, and optionally a search option
+without the `::` as `search`, a range as `lines` (`"A-B"`) and a language
+as `src`; the keyword's own `:lines` and `:src` win over them:
+>lua
+    links = { types = { note = {
+      follow = function(path) end,
+      transclude = function(path)
+        local name, search = path:match("^(.-)::(.*)$")
+        return { path = "~/notes/" .. (name or path) .. ".org", search = search }
+      end,
+    } } }
+<
+A heading's whole subtree is taken,
 without its property drawer (`exclude_elements`). Text files come whole,
 from their search target to the end, or by `:lines`, `:end` or
 `:thing-at-point`, indented like the keyword; binary files are refused.
