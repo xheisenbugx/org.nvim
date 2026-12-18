@@ -8,6 +8,13 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.13.1] - 2026-12-18
+
+### Fixes
+
+- **structure:** Keep an inserted block and its heading open ([#503](https://github.com/xheisenbugx/org.nvim/pull/503))
+- **archive:** Keep the parent open when tagging a folded headline ARCHIVE ([#502](https://github.com/xheisenbugx/org.nvim/pull/502))
+
 ## [v3.13.0] - 2026-12-16
 
 ### Features
@@ -911,6 +918,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.13.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.0...v3.13.1
 [v3.13.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.3...v3.13.0
 [v3.12.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.2...v3.12.3
 [v3.12.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.1...v3.12.2
