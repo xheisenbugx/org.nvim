@@ -697,7 +697,8 @@ function M.toggle_archive_tag(target)
   -- (an OrgTagsChanged handler may move the headline)
   local _, lnum = edit.update_headline(bufnr, hl.line, { tags = tags })
   if not idx and bufnr == vim.api.nvim_get_current_buf() then
-    pcall(vim.api.nvim_command, lnum .. "foldclose")
+    require("org.fold")
+    require("org.fold.shared").close_at(lnum)
   end
   if not target then
     utils.notify(idx and "Subtree unarchived" or "Subtree archived")
