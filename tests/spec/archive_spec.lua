@@ -374,6 +374,24 @@ describe("archive", function()
     eq("* Task :a:", buf_lines()[1])
   end)
 
+  it("tagging a folded headline ARCHIVE leaves its parent open", function()
+    config.setup({ tags_column = 0 })
+    local buf = org_buffer(
+      { "* Top", "** Parent", "*** DONE Task A", "Some body text", "*** TODO Task B", "*** TODO Task C" },
+      { 3, 0 }
+    )
+    require("org.fold").setup_buffer(buf)
+    vim.cmd("normal! zR")
+    vim.cmd("3foldclose")
+    eq(3, vim.fn.foldclosed(3))
+    eq(-1, vim.fn.foldclosed(2))
+    archive.toggle_archive_tag()
+    eq("*** DONE Task A :ARCHIVE:", buf_lines()[3])
+    eq(3, vim.fn.foldclosed(3))
+    eq(-1, vim.fn.foldclosed(2))
+    eq(-1, vim.fn.foldclosed(5))
+  end)
+
   it("archiving to a sibling whose mark is gone doesn't fail", function()
     config.setup({ tags_column = 0 })
     org_buffer({ "* DONE A", "* Archive :ARCHIVE:" }, { 1, 0 })
