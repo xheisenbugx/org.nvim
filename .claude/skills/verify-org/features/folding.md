@@ -1,7 +1,7 @@
 ---
 area: folding
 recipe: scripts/verify/recipes/folding.lua
-keys: org.cycle, org.global_cycle, org.show_everything, org.insert_heading, org.insert_subheading
+keys: org.cycle, org.global_cycle, org.show_everything, org.insert_heading, org.insert_subheading, org.insert_structure_template
 modules: lua/org/fold.lua, lua/org/fold
 specs: tests/spec/fold_spec.lua, tests/spec/visibility_spec.lua, tests/spec/ui_folding_visibility_spec.lua, tests/spec/emacs_visibility_parity_spec.lua
 doc: org-folding, org-fold-display, org-cycle-level
@@ -32,6 +32,7 @@ sets what a file shows when it opens.
 | a heading inserted in a folded tree | stays visible, the tree stays folded |
 | `C-RET` in Insert mode on a folded heading | the new heading shows, the next heading stays folded |
 | `{{org.insert_subheading}}` or `M-Right` on a list item, file fully shown | the new sub-item shows and takes the typed text, with or without a heading above the list |
+| `{{org.insert_structure_template}}` or `<e TAB` (`tempo = true`) below a heading, file fully shown | the block and the heading above it stay open, also for a heading typed since the file opened |
 
 ## Gotchas
 
@@ -55,5 +56,7 @@ sets what a file shows when it opens.
   folds around it say whether an edit kept them.
 - A fully shown file shows its folds through 'foldlevel', the deepest
   fold it had when it opened. A fold that an edit makes deeper (a list
-  item's first sub-item) starts closed unless the edit opens it; check
-  the screen after the edit, not only the text.
+  item's first sub-item, a block below a heading) starts closed unless
+  the edit opens it; check the screen after the edit, not only the text.
+  Neovim doesn't update folds in Insert mode, so a fold made there (`<e
+  TAB`) only closes when Insert mode ends: check the screen after <Esc>.

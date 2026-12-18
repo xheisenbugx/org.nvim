@@ -119,4 +119,44 @@ return {
       },
     },
   },
+  {
+    name = "a block inserted below a heading stays visible in a fully shown file",
+    files = { ["block.org"] = { "* Heading 1", "", "* Heading 2" } },
+    open = "block.org",
+    setup = { startup_folded = "showeverything" },
+    steps = {
+      { cmd = "2" },
+      { key = "{{org.insert_structure_template}}s", expect = { mode = "i", line = "^#%+begin_src $" } },
+      { type = "lua" },
+      {
+        key = "<Esc>",
+        expect = {
+          line = "^#%+begin_src lua$",
+          screen = { "* Heading 1", "#+begin_src lua", "#+end_src", "* Heading 2" },
+          no_screen = "invisible region",
+        },
+      },
+    },
+  },
+  {
+    name = "a block expanded with <e keeps a new heading open",
+    files = { ["tempo.org"] = { "" } },
+    open = "tempo.org",
+    setup = { startup_folded = "showeverything", tempo = true },
+    steps = {
+      { key = "i" },
+      { type = "* Heading 1" },
+      { key = "<CR>" },
+      { type = "<e" },
+      { key = "<Tab>", expect = { mode = "i", line = "^$" } },
+      { type = "text" },
+      {
+        key = "<Esc>",
+        expect = {
+          screen = { "* Heading 1", "#+begin_example", "text", "#+end_example" },
+          no_screen = "invisible region",
+        },
+      },
+    },
+  },
 }
