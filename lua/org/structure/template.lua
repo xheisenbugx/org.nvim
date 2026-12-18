@@ -29,6 +29,61 @@ local start_insert = shared.start_insert
 -- Drawers & structure templates
 ---------------------------------------------------------------------------
 
+local inserted_ns = vim.api.nvim_create_namespace("org.structure.template")
+local inserted_group = vim.api.nvim_create_augroup("org.structure.template", { clear = true })
+
+local function in_insert_state()
+  local m = vim.api.nvim_get_mode().mode:sub(1, 1)
+  return m == "i" or m == "R"
+end
+
+local function open_lines(first, last)
+  for l = first, last do
+    for _ = 1, 20 do
+      if vim.fn.foldclosed(l) == -1 then
+        break
+      end
+      pcall(vim.api.nvim_command, l .. "foldopen")
+    end
+  end
+end
+
+local function open_inserted(was_closed, first, last)
+  if was_closed then
+    return
+  end
+  if not in_insert_state() then
+    open_lines(first, last)
+    return
+  end
+  local bufnr = vim.api.nvim_get_current_buf()
+  local win = vim.api.nvim_get_current_win()
+  local id = vim.api.nvim_buf_set_extmark(bufnr, inserted_ns, first - 1, 0, {
+    end_row = last - 1,
+    right_gravity = false,
+    end_right_gravity = true,
+  })
+  vim.api.nvim_create_autocmd("ModeChanged", {
+    group = inserted_group,
+    callback = function()
+      if in_insert_state() then
+        return
+      end
+      if not vim.api.nvim_buf_is_valid(bufnr) then
+        return true
+      end
+      local mark = vim.api.nvim_buf_get_extmark_by_id(bufnr, inserted_ns, id, { details = true })
+      vim.api.nvim_buf_del_extmark(bufnr, inserted_ns, id)
+      if mark[1] and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == bufnr then
+        vim.api.nvim_win_call(win, function()
+          open_lines(mark[1] + 1, mark[3].end_row + 1)
+        end)
+      end
+      return true
+    end,
+  })
+end
+
 --- Emacs point for commands that insert at point: in Insert mode the
 --- cursor; in Normal mode the end of the line, or its beginning when the
 --- cursor is in column 0.
@@ -158,11 +213,15 @@ function M.insert_block(type, s, e)
     local out = { ind .. "#+" .. begin_kw .. "_" .. type .. (extended and " " or "") }
     vim.list_extend(out, lines)
     out[#out + 1] = ind .. "#+" .. end_kw .. "_" .. first_word
+    local was_closed = vim.fn.foldclosed(s) ~= -1
     set_lines(bufnr, s, e, out)
+    open_inserted(was_closed, s, s + #out - 1)
     vim.api.nvim_win_set_cursor(0, { s, #out[1] })
     return
   end
-  local tb = textbuf.from_buffer(bufnr, command_point())
+  local point = command_point()
+  local was_closed = vim.fn.foldclosed(point[1]) ~= -1
+  local tb = textbuf.from_buffer(bufnr, point)
   local column = #tb:line():match("^(%s*)")
   local before = tb.text:sub(tb:line_beg(), tb.point - 1)
   if before:match("^%s*$") then
@@ -188,6 +247,9 @@ function M.insert_block(type, s, e)
     tb:skip_forward(" \t")
   end
   tb:apply()
+  local row = cursor()[1]
+  local begin_row = extended and row or row - 1
+  open_inserted(was_closed, begin_row, begin_row + 1)
   start_insert()
 end
 
@@ -239,7 +301,9 @@ function M.tempo_expand()
   else
     return false
   end
+  local was_closed = vim.fn.foldclosed(lnum) ~= -1
   set_lines(0, lnum, lnum, out)
+  open_inserted(was_closed, lnum, lnum + #out - 1)
   vim.api.nvim_win_set_cursor(0, { row, col })
   return true
 end
