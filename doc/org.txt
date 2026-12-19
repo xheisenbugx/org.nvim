@@ -13865,8 +13865,7 @@ into the same file (`[[*Heading]]`), or links of a custom type whose
 `links.types` entry has a `transclude(path, ctx)` function. That function
 returns a table: the file as `path`, and optionally a search option
 without the `::` as `search`, a range as `lines` (`"A-B"`) and a language
-as `src`; the keyword's own `:lines` and `:src` win over them:
->lua
+as `src`; the keyword's own `:lines` and `:src` win over them: >lua
     links = { types = { note = {
       follow = function(path) end,
       transclude = function(path)
@@ -13875,10 +13874,10 @@ as `src`; the keyword's own `:lines` and `:src` win over them:
       end,
     } } }
 <
-A heading's whole subtree is taken,
-without its property drawer (`exclude_elements`). Text files come whole,
-from their search target to the end, or by `:lines`, `:end` or
-`:thing-at-point`, indented like the keyword; binary files are refused.
+A heading's whole subtree is taken, without its property drawer
+(`exclude_elements`). Text files come whole, from their search target to
+the end, or by `:lines`, `:end` or `:thing-at-point`, indented like the
+keyword; binary files are refused.
 Like org-transclusion, `:lines`, `:end` and `:thing-at-point` on an Org
 file take its lines as they are (no element left out, headlines as they
 are, except that an `id:` link still follows `:level`). `#+transclude:`
