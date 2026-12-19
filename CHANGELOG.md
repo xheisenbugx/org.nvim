@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.14.0] - 2026-12-18
+
+### Features
+
+- **transclusion:** Take a search target from link types ([#507](https://github.com/xheisenbugx/org.nvim/pull/507))
+
 ## [v3.13.1] - 2026-12-18
 
 ### Fixes
@@ -918,6 +924,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.14.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.1...v3.14.0
 [v3.13.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.0...v3.13.1
 [v3.13.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.3...v3.13.0
 [v3.12.3]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.2...v3.12.3
