@@ -889,7 +889,8 @@ end
 resolve = function(spec, ctx)
   ctx = ctx or {}
   -- a link type that says what to transclude (the code extension's code:
-  -- gives the file, the lines of the definition and its language)
+  -- gives the file, the lines of the definition and its language; others
+  -- can give a search target in the file)
   local lt = (require("org.api").option("links.types") or {})[spec.type]
   if type(lt) == "table" and type(lt.transclude) == "function" then
     local ok, conv, err = pcall(lt.transclude, spec.path, ctx)
@@ -899,10 +900,10 @@ resolve = function(spec, ctx)
     spec = vim.tbl_extend("force", spec, {
       type = "file",
       path = conv.path,
-      search = nil,
       lines = spec.lines or conv.lines,
       src = spec.src or conv.src,
     })
+    spec.search = conv.search
   end
   local dir = ctx.dir or (ctx.filename and vim.fn.fnamemodify(ctx.filename, ":h")) or vim.fn.getcwd()
   local path, id
