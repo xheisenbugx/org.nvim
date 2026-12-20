@@ -36,5 +36,44 @@
 ---@field moves? boolean
 ---@field reason string
 
+local function item(rest)
+  return rest:match("^[-+*]%s") or rest:match("^[-+*]$") or rest:match("^%w+[.)]%s") or rest:match("^%w+[.)]$")
+end
+
 ---@type difftest.Known[]
-return {}
+return {
+  {
+    oracle = "export%-org",
+    reason = [[Org export of a list nested in an item: org-list-repair
+      re-indents the sub-list's text lines with indent-line-to, a tab from
+      column 8 on (indent-tabs-mode), and the outer item then puts its
+      indentation in front of that tab, which absorbs it: the line stays
+      at column 8 while its item moves right, and with deeper nesting it
+      ends up at its bullet's column, which hands it to the parent item.
+      org.nvim indents with spaces (:h org-differences), so the line moves
+      with its item. Intentional; NORMALISE can't express it (it rewrites
+      one line at a time, for every export). Text lines indented 8 columns
+      or more are compared at 8.]],
+    input = function(lines)
+      for _, l in ipairs(lines) do
+        local ws, rest = l:match("^([ \t]*)(.*)$")
+        if ws ~= "" and item(rest) then
+          return true
+        end
+      end
+      return false
+    end,
+    broad = true,
+    same = function(s)
+      return (
+        s:gsub("[^\n]+", function(l)
+          local ws, rest = l:match("^( *)(.*)$")
+          if #ws >= 8 and rest ~= "" and not item(rest) then
+            return string.rep(" ", 8) .. rest
+          end
+          return l
+        end)
+      )
+    end,
+  },
+}

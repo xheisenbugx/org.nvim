@@ -6590,6 +6590,11 @@ These need Emacs Lisp or Emacs itself:
 - Org: plain lists are repaired (renumbered, sub-lists aligned) with
   spaces. Emacs re-indents their lines with tabs from column 8 on when
   `indent-tabs-mode` is on, its default.
+  The text of an item in a list nested inside another item moves with
+  that item. In Emacs the indentation the outer item adds goes in front
+  of the tab, which absorbs it: the line stays put while its item moves
+  right, and deeper down it can reach the item's bullet column and fall
+  into the parent item.
 
 ==============================================================================
 22. TIMERS AND NOTIFICATIONS                    *org-timers* *org-notifications*
