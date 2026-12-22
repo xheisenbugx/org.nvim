@@ -814,6 +814,25 @@ describe("export: Emacs parity (difftest known differences)", function()
     eq(e, o)
   end)
 
+  it("Org export moves a nested item's text with the item, where Emacs's tab absorbs the indentation", function()
+    local input = { "[fn:1]", "** NEXT", "2)", "   1. [@9]", "   2.", "      1) [@9]", "    2)", "     delta" }
+    local ours = ox.export_as("org", input, { body_only = true })
+    has(ours, "\n       10. \n           delta\n")
+    local emacs = "* NEXT\n1. \n   9. [@9] \n\n   10. \n       9. [@9] \n       10. \n   \tdelta\n"
+    local compare = require("tests.difftest.compare")
+    eq(0, #compare.compare("export-org", emacs, ours, { input = input }).unknown)
+    eq(1, #compare.compare("export-org", emacs, ours, { input = { "- a", "delta" } }).unknown)
+    eq(1, #compare.compare("export-org", emacs:gsub("   \t", "  "), ours, { input = input }).unknown)
+    eq(1, #compare.compare("export-org", emacs:gsub("10%. \n   \t", "11. \n   \t"), ours, { input = input }).unknown)
+
+    local deep = ox.export_as(
+      "org",
+      { "- a", "  - b", "    2)", "       1. [@9]", "       2.", "          1) [@9]", "        2)", "         delta" },
+      { body_only = true }
+    )
+    has(deep, "\n           10. \n               delta\n")
+  end)
+
   it("Org export keeps a sub-list under an item with only a checkbox", function()
     -- the item's pre-blank counts lines from the bullet line
     -- (org-element-item-parser), so the contents start on a new line
