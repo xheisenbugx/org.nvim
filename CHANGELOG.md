@@ -8,6 +8,14 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.14.1] - 2026-12-22
+
+<details><summary>Tests, CI and chores (1)</summary>
+
+- **test(difftest):** A nested item's text absorbed by Emacs's tab in Org export is a known difference ([#511](https://github.com/xheisenbugx/org.nvim/pull/511))
+
+</details>
+
 ## [v3.14.0] - 2026-12-18
 
 ### Features
@@ -924,6 +932,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.14.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.14.0...v3.14.1
 [v3.14.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.1...v3.14.0
 [v3.13.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.0...v3.13.1
 [v3.13.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.12.3...v3.13.0
