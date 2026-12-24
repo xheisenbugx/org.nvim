@@ -214,6 +214,12 @@ function M.copy_down(n)
   if not info then
     return false
   end
+  if utils.clear_completion() then
+    info, row, field = current_field()
+    if not info then
+      return false
+    end
+  end
   n = n or math.max(vim.v.count, 1)
   local t = info.tbl
   if t.rows[row].hline then

@@ -198,6 +198,12 @@ function M.wrap_region(opts)
   if not info then
     return false
   end
+  if utils.clear_completion() then
+    info, row, field = current_field()
+    if not info then
+      return false
+    end
+  end
   local t = info.tbl
   if t.rows[row].hline then
     utils.warn("Not in a table data field")

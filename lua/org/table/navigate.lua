@@ -6,6 +6,7 @@
 ---
 --- Part of org.table, which loads it.
 
+local utils = require("org.utils")
 local shared = require("org.table.shared")
 
 local M = require("org.table")
@@ -46,6 +47,12 @@ function M.next_field()
   local info = M.at_cursor()
   if not info then
     return false
+  end
+  if utils.clear_completion() then
+    info = M.at_cursor()
+    if not info then
+      return false
+    end
   end
   local row, field = cursor_pos(info)
   info = before_move(info, row, field)
@@ -90,6 +97,12 @@ function M.prev_field()
   if not info then
     return false
   end
+  if utils.clear_completion() then
+    info = M.at_cursor()
+    if not info then
+      return false
+    end
+  end
   local row, field = cursor_pos(info)
   info = before_move(info, row, field, true)
   local t = info.tbl
@@ -116,6 +129,12 @@ function M.next_row()
   local info = M.at_cursor()
   if not info then
     return false
+  end
+  if utils.clear_completion() then
+    info = M.at_cursor()
+    if not info then
+      return false
+    end
   end
   local row, field = cursor_pos(info)
   info = before_move(info, row, field)
