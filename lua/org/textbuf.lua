@@ -17,6 +17,9 @@ M.__index = M
 ---@param pos? integer[] { row (1-based), col (0-based) }
 function M.from_buffer(bufnr, pos)
   bufnr = (bufnr == nil or bufnr == 0) and vim.api.nvim_get_current_buf() or bufnr
+  if bufnr == vim.api.nvim_get_current_buf() then
+    require("org.utils").clear_completion()
+  end
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   pos = pos or vim.api.nvim_win_get_cursor(0)
   local self = setmetatable({ bufnr = bufnr, orig = lines }, M)

@@ -1045,7 +1045,11 @@ function M.run(name, ...)
     completed = true
     return unpack(res, 1, table.maxn(res))
   end, ...)
-  return a.toggle or not (finished and result == false), finished and completed
+  local handled = a.toggle or not (finished and result == false)
+  if handled then
+    require("org.utils").finish_completion()
+  end
+  return handled, finished and completed
 end
 
 return M

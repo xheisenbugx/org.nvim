@@ -377,6 +377,39 @@ function M.confirm(msg)
   return ok and c == 1
 end
 
+-- Insert/Replace completion modes (`:h mode()`).
+local COMPLETION_MODES = { ic = true, ix = true, Rc = true, Rx = true, Rvc = true, Rvx = true }
+
+--- Whether Insert/Replace completion is currently active (`ic`, `ix`, `Rc`,
+--- `Rx`, `Rvc`, `Rvx`).
+---@return boolean
+function M.in_completion_mode()
+  return COMPLETION_MODES[vim.api.nvim_get_mode().mode] == true
+end
+
+--- Clear active Insert/Replace completion at the current cursor before an
+--- Insert-mode edit reads or modifies the buffer. Clearing any preinserted
+--- text and resetting the completion start column to the current cursor
+--- prevents later edits or cursor moves to another line from leaving
+--- Neovim's completion anchored to the old line (#515). Returns true when
+--- completion was active.
+---@return boolean
+function M.clear_completion()
+  if not M.in_completion_mode() then
+    return false
+  end
+  pcall(vim.fn.complete, vim.fn.col("."), {})
+  return true
+end
+
+--- Exit Insert/Replace completion mode (`<C-x><C-z>`, `:h i_CTRL-X_CTRL-Z`)
+--- without changing buffer text, queued ahead of any buffered user input.
+function M.finish_completion()
+  if M.in_completion_mode() then
+    vim.api.nvim_feedkeys(vim.keycode("<C-x><C-z>"), "ni", false)
+  end
+end
+
 --- Start Insert mode at the cursor, or after the end of the line when the
 --- cursor is past it or on its trailing space. Normal mode keeps the cursor
 --- on the last character, so on a new "- " or "** " line a plain

@@ -271,6 +271,13 @@ function M.tempo_expand()
   local lnum = pos[1]
   local block = config.opts.structure_template_alist[key]
   local kw = (config.opts.tempo_keywords or {})[key]
+  if not block and not kw and key ~= "I" then
+    return false
+  end
+  if utils.clear_completion() then
+    line = vim.api.nvim_get_current_line()
+    rest = line:sub(pos[2] + 1)
+  end
   local out, row, col
   if block then
     local special = block == "src" or block == "export"
