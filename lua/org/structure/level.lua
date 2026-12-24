@@ -176,6 +176,9 @@ function M.cycle_level()
   if not p or vim.trim(p.title) ~= "" or p.priority or #p.tags > 0 then
     return false
   end
+  if utils.clear_completion() then
+    line = vim.api.nvim_get_current_line()
+  end
   local cur = p.level
   local prev_hl = lnum > 1 and file:headline_at(lnum - 1) or nil
   local prev = prev_hl and prev_hl.level or 0

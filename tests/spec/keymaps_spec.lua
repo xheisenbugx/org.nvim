@@ -507,3 +507,91 @@ describe("mappings.short_desc (#406)", function()
     eq("org: Deadline (Visual: all headlines)", vim.fn.maparg(config.lhs_list("<prefix>d")[1], "n", false, true).desc)
   end)
 end)
+
+describe("insert-mode actions during completion (#515)", function()
+  local saved_completeopt
+  before_each(function()
+    saved_completeopt = vim.o.completeopt
+  end)
+  after_each(function()
+    vim.o.completeopt = saved_completeopt
+    pcall(vim.cmd, "iunmap <CR>")
+    pcall(vim.cmd, "iunmap <Tab>")
+    _G.org_test_compl_cr = nil
+    _G.org_test_compl_tab = nil
+  end)
+
+  it("<C-CR> stops omni completion so typing on the new headline does not overwrite the first", function()
+    vim.o.completeopt = "menuone,noselect"
+    local buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><C-CR>second<Esc>")
+    eq({ "", "* T", "", "* second" }, buf_lines(buf))
+  end)
+
+  it("<C-CR> stops keyword completion so typing on the new headline does not overwrite the first", function()
+    vim.o.completeopt = "menuone,noselect"
+    local buf = org_buffer({ "firstborn", "firsthand" }, { 2, 0 })
+    keys("<C-CR>first<C-n><C-CR>second<Esc>")
+    eq({ "firstborn", "firsthand", "* first", "* second" }, buf_lines(buf))
+  end)
+
+  it("<C-CR> leaves completion mode so <C-e> on the new headline does not jump back", function()
+    vim.o.completeopt = "menuone,noselect"
+    local buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><C-CR><C-e>second<Esc>")
+    eq({ "", "* T", "", "* second" }, buf_lines(buf))
+  end)
+
+  it("<M-CR> stops completion on headlines and list items", function()
+    vim.o.completeopt = "menuone,noselect"
+    local buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><M-CR>second<Esc>")
+    eq({ "", "* T", "", "* second" }, buf_lines(buf))
+
+    buf = org_buffer({ "firstborn", "- " }, { 2, 1 })
+    keys("afirst<C-n><M-CR>second<Esc>")
+    eq({ "firstborn", "- first", "- second" }, buf_lines(buf))
+  end)
+
+  it("table <CR> stops completion so typing in the next row does not overwrite the previous row", function()
+    vim.o.completeopt = "menuone,noselect"
+    local buf = org_buffer({ "| firstborn |   |", "| | |" }, { 2, 2 })
+    keys("ifirst<C-n><CR>second<Esc>")
+    eq({ "| firstborn |   |", "| first     |   |", "| second    |   |" }, buf_lines(buf))
+  end)
+
+  it("clears preinserted completion text before inserting a new headline", function()
+    if not pcall(function()
+      vim.o.completeopt = "menuone,preinsert"
+    end) then
+      return
+    end
+    local buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><C-CR>second<Esc>")
+    eq({ "", "* T", "", "* second" }, buf_lines(buf))
+  end)
+
+  it("preserves completion popup when <CR> or <Tab> falls back outside tables", function()
+    vim.o.completeopt = "menuone,noinsert"
+    local saw_pum_cr, saw_pum_tab = 0, 0
+    _G.org_test_compl_cr = function()
+      saw_pum_cr = vim.fn.pumvisible()
+      return saw_pum_cr == 1 and vim.keycode("<C-y>") or vim.keycode("<CR>")
+    end
+    _G.org_test_compl_tab = function()
+      saw_pum_tab = vim.fn.pumvisible()
+      return saw_pum_tab == 1 and vim.keycode("<C-n>") or vim.keycode("<Tab>")
+    end
+    vim.cmd([[inoremap <expr> <CR> v:lua.org_test_compl_cr()]])
+    vim.cmd([[inoremap <expr> <Tab> v:lua.org_test_compl_tab()]])
+
+    local buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><CR><Esc>")
+    eq(1, saw_pum_cr)
+    eq({ "", "* TODO" }, buf_lines(buf))
+
+    buf = org_buffer({ "" }, { 1, 0 })
+    keys("<C-CR>T<C-x><C-o><Tab><Esc>")
+    eq(1, saw_pum_tab)
+  end)
+end)

@@ -112,6 +112,7 @@ function M.cycle_item_indentation()
   if not item or item.lnum ~= lnum or (not continuing and #item.children > 0) then
     return false
   end
+  utils.clear_completion()
   local function sib_info(it)
     local sibs = M.siblings(it)
     local prev, nxt
