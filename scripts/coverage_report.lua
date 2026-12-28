@@ -2,8 +2,8 @@
 --
 --   nvim --clean --headless -l scripts/coverage_report.lua COUNTS_DIR OUT_DIR
 --
--- COUNTS_DIR holds the <pid>.json files tests/coverage.lua wrote. Writes to
--- OUT_DIR:
+-- COUNTS_DIR holds the <pid>.json files tests/coverage.lua wrote (directly
+-- or in per-shard subdirectories). Writes to OUT_DIR:
 --   report.md      per-module table, lowest coverage first, with a summary
 --   summary.md     the totals and the 20 lowest modules (for CI summaries)
 --   missed.txt     the line ranges no spec ran, per module
@@ -45,7 +45,7 @@ end
 -- the counts of every Neovim of the run
 local hits = {}
 local nfiles = 0
-for _, path in ipairs(vim.fn.glob(counts_dir .. "/*.json", false, true)) do
+for _, path in ipairs(vim.fn.glob(counts_dir .. "/**/*.json", false, true)) do
   local f = assert(io.open(path, "rb"))
   local ok, data = pcall(vim.json.decode, f:read("*a"))
   f:close()
