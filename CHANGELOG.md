@@ -8,6 +8,12 @@ pull request, by its [Conventional Commits](https://www.conventionalcommits.org/
 This file is generated from the git history by `make changelog`
 (`scripts/changelog.lua`); edit the pull request titles, not this file.
 
+## [v3.14.2] - 2026-12-24
+
+### Fixes
+
+- **mappings:** Stop insert-mode completion before editing actions ([#516](https://github.com/xheisenbugx/org.nvim/pull/516))
+
 ## [v3.14.1] - 2026-12-22
 
 <details><summary>Tests, CI and chores (1)</summary>
@@ -932,6 +938,7 @@ This file is generated from the git history by `make changelog`
 
 </details>
 
+[v3.14.2]: https://github.com/xheisenbugx/org.nvim/compare/v3.14.1...v3.14.2
 [v3.14.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.14.0...v3.14.1
 [v3.14.0]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.1...v3.14.0
 [v3.13.1]: https://github.com/xheisenbugx/org.nvim/compare/v3.13.0...v3.13.1
