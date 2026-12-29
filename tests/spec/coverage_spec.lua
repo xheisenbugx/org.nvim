@@ -179,6 +179,41 @@ describe("coverage", function()
     }, vim.fn.readfile(tree .. "/out/missed.txt"))
   end)
 
+  it("merges counts stored in per-shard subdirectories", function()
+    for i, sign in ipairs({ "1", "-1" }) do
+      local shard = tree .. "/counts/shard-" .. i
+      local res = vim
+        .system({
+          vim.v.progpath,
+          "--clean",
+          "--headless",
+          "-l",
+          "-",
+          root,
+          tree,
+          shard,
+          sign,
+        }, {
+          text = true,
+          stdin = table.concat({
+            "local repo, tree, out, sign = arg[1], arg[2], arg[3], tonumber(arg[4])",
+            'local cov = dofile(repo .. "/tests/coverage.lua")',
+            "cov.start(out)",
+            'dofile(tree .. "/lua/org/alpha.lua").one(sign)',
+            "cov.write()",
+          }, "\n"),
+        })
+        :wait(60000)
+      eq(0, res.code, res.stderr)
+    end
+    local res = nvim(tree .. "/scripts/coverage_report.lua", tree .. "/counts", tree .. "/out")
+    eq(0, res.code, res.stderr)
+    local cov = vim.json.decode(read(tree .. "/out/coverage.json"))
+    -- both branches of alpha.one() ran across the two shards; only two() missed
+    eq({ "12" }, cov.modules["org.alpha"].missed)
+    ok(read(tree .. "/out/summary.md"):find("from 2 test processes.", 1, true))
+  end)
+
   it("fails without counts", function()
     vim.fn.mkdir(tree .. "/counts", "p")
     local res = nvim(tree .. "/scripts/coverage_report.lua", tree .. "/counts", tree .. "/out")

@@ -320,8 +320,14 @@ local quarantine = dofile(root .. "/tests/quarantine.lua")
 --- other file has finished, one at a time, so no other spec file competes
 --- with them for the CPUs (their growth checks failed now and then when
 --- the 2n run shared the machine with a heavier neighbour than the n run).
-local function solo(f)
+--- Under `make coverage`, time budgets and growth checks are off
+--- (`under_coverage()`), so they run in parallel with the rest.
+local function is_perf(f)
   return f:match("perf_budgets_spec%.lua$") ~= nil
+end
+
+local function solo(f)
+  return not under_coverage() and is_perf(f)
 end
 
 local function file_size(f)
@@ -329,25 +335,41 @@ local function file_size(f)
   return st and st.size or 0
 end
 
+--- Approximate work of a spec file, for sharding (ORG_TEST_SHARD) and for
+--- starting slow files first in a parallel run. Most files scale with their
+--- own size; the few that drive a large fixture set or stress corpus from a
+--- small wrapper (emacs_faces_*_spec, perf_budgets_spec under coverage)
+--- carry a floor so they aren't packed together or left until the tail.
+local function file_weight(f)
+  local w = file_size(f)
+  if f:match("emacs_faces_[^/\\]+_spec%.lua$") then
+    return math.max(w, 200000)
+  end
+  if under_coverage() and is_perf(f) then
+    return math.max(w, 400000)
+  end
+  return w
+end
+
 -- ORG_TEST_PERF=0 leaves out the timed files (CI times them in a job of
 -- their own)
 if vim.env.ORG_TEST_PERF == "0" and vim.env.ORG_TEST_WORKER ~= "1" then
   files = vim.tbl_filter(function(f)
-    return not solo(f)
+    return not is_perf(f)
   end, files)
 end
 
 -- ORG_TEST_SHARD=i/n runs the i-th of n shares of the files (CI splits the
--- slow Windows run over several runners): the biggest files first, each to
--- the share with the fewest bytes so far, so every share gets a similar load
--- and the same files on every run.
+-- slow Windows and Coverage runs over several runners): the heaviest files
+-- first, each to the share with the least weight so far, so every share
+-- gets a similar load and the same files on every run.
 local shard_i, shard_n = (vim.env.ORG_TEST_SHARD or ""):match("^(%d+)/(%d+)$")
 shard_i, shard_n = tonumber(shard_i), tonumber(shard_n)
 if shard_n and shard_n > 1 and vim.env.ORG_TEST_WORKER ~= "1" then
   assert(shard_i >= 1 and shard_i <= shard_n, "ORG_TEST_SHARD: expected i/n with 1 <= i <= n")
   local sorted = vim.deepcopy(files)
   table.sort(sorted, function(a, b)
-    local sa, sb = file_size(a), file_size(b)
+    local sa, sb = file_weight(a), file_weight(b)
     if sa ~= sb then
       return sa > sb
     end
@@ -364,7 +386,7 @@ if shard_n and shard_n > 1 and vim.env.ORG_TEST_WORKER ~= "1" then
         s = t
       end
     end
-    load[s] = load[s] + file_size(f)
+    load[s] = load[s] + file_weight(f)
     if s == shard_i then
       mine[#mine + 1] = f
     end
@@ -379,18 +401,21 @@ end
 local function run_parallel(jobs)
   local timeout = (tonumber(vim.env.ORG_TEST_TIMEOUT) or 600) * 1000
   local uv = vim.uv
-  -- the biggest files first, so a slow one doesn't start last; the timed
+  -- the heaviest files first, so a slow one doesn't start last; the timed
   -- files after all of them
   local queue = vim.deepcopy(files)
-  local size = {}
+  local weight = {}
   for _, f in ipairs(queue) do
-    size[f] = file_size(f)
+    weight[f] = file_weight(f)
   end
   table.sort(queue, function(a, b)
     if solo(a) ~= solo(b) then
       return solo(b)
     end
-    return size[a] > size[b]
+    if weight[a] ~= weight[b] then
+      return weight[a] > weight[b]
+    end
+    return a < b
   end)
   local running, finished, outputs = {}, 0, {}
   -- the failed first run of each quarantined file that runs again

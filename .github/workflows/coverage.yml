@@ -1,7 +1,9 @@
 name: Coverage
 
 # Line coverage of lua/org by the specs (make coverage), weekly and on
-# demand. It never runs on pull requests; it fails when a path of
+# demand. It never runs on pull requests; it splits the spec files across
+# four shards (ORG_TEST_SHARD), merges their line counts into one report,
+# and fails when a spec fails, a shard times out, or a path of
 # scripts/coverage_floor.txt dropped below its floor (make coverage-check).
 # The report (every module, lowest coverage first, and the lines no spec
 # runs) is uploaded as the "coverage" artifact; the totals and the 20
@@ -15,20 +17,25 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
-  coverage:
+  specs:
+    name: specs (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      sha: ${{ steps.checkout.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           # a scheduled run starts from the default branch (main, the last
           # release): test dev, where new code lands
           ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
-          # the history and tags, for the extension promotion report
-          fetch-depth: 0
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
@@ -37,16 +44,99 @@ jobs:
         run: |
           git config --global user.name "org.nvim CI"
           git config --global user.email "ci@example.invalid"
-      # a failing spec still leaves a report; the step fails after it
+      # a failing spec still leaves its counts; the shard fails after uploading
       - name: Run the specs with coverage
         id: run
         shell: bash
-        run: make coverage 2>&1 | tee coverage.log
         continue-on-error: true
+        run: |
+          set -o pipefail
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          rm -rf coverage
+          ORG_TEST_SHARD=${{ matrix.shard }}/4 \
+            ORG_COVERAGE_DIR="$PWD/coverage/counts" \
+            ORG_TEST_TIMEOUT=1800 \
+            XDG_DATA_HOME="$d" XDG_CACHE_HOME="$d/cache" \
+            nvim --headless -u tests/minimal_init.lua -l tests/run.lua 2>&1 | tee coverage.log
+      - name: Save shard output
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p shard-out
+          printf '%s\n' "${{ steps.run.outcome }}" > shard-out/outcome.txt
+          if [ -f coverage.log ]; then
+            cp coverage.log shard-out/coverage.log
+          fi
+          if [ -d coverage/counts ]; then
+            mv coverage/counts shard-out/counts
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: shard-out
+          retention-days: 1
+          if-no-files-found: warn
+      - name: Fail when a spec failed
+        if: steps.run.outcome == 'failure'
+        run: |
+          echo "::error::Specs failed during coverage shard ${{ matrix.shard }}/4; see the 'Run the specs with coverage' step."
+          exit 1
+
+  report:
+    needs: specs
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the exact commit the shards ran, with full history and tags for
+          # the extension promotion report
+          ref: ${{ needs.specs.outputs.sha || (github.event_name == 'schedule' && 'dev' || github.ref) }}
+          fetch-depth: 0
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          path: shard-artifacts
+      - name: Merge coverage counts
+        id: merge
+        shell: bash
+        continue-on-error: true
+        run: |
+          rm -rf coverage
+          mkdir -p coverage/counts
+          incomplete=0
+          for s in 1 2 3 4; do
+            dir="shard-artifacts/coverage-shard-$s"
+            outcome=$(cat "$dir/outcome.txt" 2>/dev/null || echo missing)
+            echo "shard $s/4: $outcome"
+            if [ "$outcome" != success ] && [ "$outcome" != failure ]; then
+              incomplete=1
+            fi
+            if [ -d "$dir/counts" ]; then
+              mkdir -p "coverage/counts/shard-$s"
+              cp "$dir/counts"/*.json "coverage/counts/shard-$s/" 2>/dev/null || true
+            fi
+          done
+          echo "incomplete=$incomplete" >> "$GITHUB_OUTPUT"
+          if [ "$incomplete" = 1 ]; then
+            echo "::error::One or more coverage shards did not finish; skipping partial coverage report."
+            exit 1
+          fi
+          nvim --clean --headless -l scripts/coverage_report.lua coverage/counts coverage
       # every path of scripts/coverage_floor.txt at or above its floor
       - name: Coverage floors
         id: floors
-        if: always()
+        if: always() && steps.merge.outputs.incomplete != '1'
         continue-on-error: true
         run: |
           if [ ! -f coverage/coverage.json ]; then
@@ -60,6 +150,8 @@ jobs:
         run: |
           if [ -f coverage/summary.md ]; then
             cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.merge.outputs.incomplete }}" = "1" ]; then
+            echo "No coverage report was written because one or more shards did not finish." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No coverage report was written." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -78,7 +170,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: make extensions-report ARGS=--markdown >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.merge.outputs.incomplete != '1'
         with:
           name: coverage
           path: |
@@ -95,30 +187,57 @@ jobs:
       - name: Report the failure in an issue
         if: >-
           always()
-          && (steps.run.outcome == 'failure' || steps.floors.outcome == 'failure')
+          && (needs.specs.result != 'success' || steps.merge.outcome == 'failure' || steps.floors.outcome == 'failure')
           && (github.event_name == 'schedule' || github.ref == 'refs/heads/dev')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SPECS: ${{ steps.run.outcome }}
+          SPECS: ${{ needs.specs.result }}
+          MERGE: ${{ steps.merge.outcome }}
+          INCOMPLETE: ${{ steps.merge.outputs.incomplete }}
           FLOORS: ${{ steps.floors.outcome }}
         run: |
           sha=$(git rev-parse --short=12 HEAD)
           {
             echo "The [weekly coverage run]($RUN_URL) on \`dev\` at \`$sha\` failed."
-            if [ "$SPECS" = failure ]; then
+            if [ "$SPECS" != success ] || [ "$INCOMPLETE" = 1 ]; then
+              failed_shards=""
+              cancelled_shards=""
+              for s in 1 2 3 4; do
+                outcome=$(cat "shard-artifacts/coverage-shard-$s/outcome.txt" 2>/dev/null || echo missing)
+                case "$outcome" in
+                  failure) failed_shards="$failed_shards $s/4" ;;
+                  success) ;;
+                  *) cancelled_shards="$cancelled_shards $s/4 ($outcome)" ;;
+                esac
+              done
+              if [ -n "$cancelled_shards" ] || [ "$SPECS" = cancelled ]; then
+                echo
+                echo "One or more coverage shards timed out or were cancelled:${cancelled_shards:- (specs=$SPECS)}."
+              fi
+              if [ -n "$failed_shards" ] || [ "$SPECS" = failure ]; then
+                echo
+                echo "Specs failed under \`make coverage\`${failed_shards:+ (shards:$failed_shards)}, which turns the JIT off and counts"
+                echo "every line: a time limit that doesn't skip under \`under_coverage()\`"
+                echo "fails here before anywhere else."
+                echo
+                echo '```'
+                # the failures, from the first FAIL to the totals (head may
+                # cut sed off: with pipefail, that is a failure to ignore)
+                for s in 1 2 3 4; do
+                  log="shard-artifacts/coverage-shard-$s/coverage.log"
+                  if [ -f "$log" ]; then
+                    sed -n '/^FAIL: /,/^[0-9]* passed, [0-9]* failed/p' "$log" || true
+                  fi
+                done | head -c 30000 || true
+                echo '```'
+              fi
+            fi
+            if [ "$MERGE" = failure ] && [ "$INCOMPLETE" != 1 ]; then
               echo
-              echo "Specs failed under \`make coverage\`, which turns the JIT off and counts"
-              echo "every line: a time limit that doesn't skip under \`under_coverage()\`"
-              echo "fails here before anywhere else."
-              echo
-              echo '```'
-              # the failures, from the first FAIL to the totals (head may
-              # cut sed off: with pipefail, that is a failure to ignore)
-              sed -n '/^FAIL: /,/^[0-9]* passed, [0-9]* failed/p' coverage.log | head -c 30000 || true
-              echo '```'
+              echo "Merging the shard coverage counts (\`scripts/coverage_report.lua\`) failed."
             fi
             if [ "$FLOORS" = failure ]; then
               echo
@@ -141,10 +260,15 @@ jobs:
           else
             gh issue create --title "Coverage: weekly run failed" --label coverage --body-file issue.md
           fi
-      - name: Fail when a spec failed
-        if: steps.run.outcome == 'failure'
+      - name: Fail when specs failed or timed out
+        if: needs.specs.result != 'success'
         run: |
-          echo "::error::Specs failed during the coverage run; see the 'Run the specs with coverage' step."
+          echo "::error::Coverage specs ended with '${{ needs.specs.result }}'; see the specs shard jobs."
+          exit 1
+      - name: Fail when merging coverage failed
+        if: always() && steps.merge.outcome == 'failure'
+        run: |
+          echo "::error::Merging shard coverage counts failed; see the 'Merge coverage counts' step."
           exit 1
       - name: Fail when a path is below its coverage floor
         if: always() && steps.floors.outcome == 'failure'

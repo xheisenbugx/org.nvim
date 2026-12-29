@@ -46,10 +46,12 @@ time as there are CPUs (`ORG_TEST_JOBS`), with its own throwaway
 `XDG_DATA_HOME`. A file that runs longer than `ORG_TEST_TIMEOUT` seconds
 (600) is killed and reported as failed. The timed specs
 (`perf_budgets_spec.lua`) start after every other file has finished and
-run alone, so no other spec competes with them for the CPUs;
+run alone, so no other spec competes with them for the CPUs (under
+`make coverage`, timings are off so it runs in parallel with the rest);
 `ORG_TEST_PERF=0` leaves them out (CI runs them in a job of their own).
-`ORG_TEST_SHARD=i/n` runs the i-th of n shares of the files, split by size
-(CI spreads the slow Windows run over three runners). The run ends with
+`ORG_TEST_SHARD=i/n` runs the i-th of n shares of the files, balanced by
+weight (CI spreads the slow Windows and Coverage runs over several
+runners). The run ends with
 the five slowest files.
 
 #### Flaky specs
@@ -77,10 +79,11 @@ into `coverage/`: `report.md` lists every module, lowest coverage first,
 `summary.md` has the totals and the 20 lowest, and `missed.txt` the line
 ranges no spec runs, a list of what to test next. Nothing extra to
 install, and nothing of it reaches plugin users. The Coverage workflow
-runs it weekly (and from the Actions tab), uploads `coverage/` as an
-artifact and puts the summary on the run's page; it never runs on pull
-requests. When a run on `dev` fails (a spec, or a floor below), it opens
-an issue labelled `coverage` with the failures, or comments on the open
+runs it weekly (and from the Actions tab) across four shards, merges
+their counts into `coverage/`, uploads it as an artifact and puts the
+summary on the run's page; it never runs on pull requests. When a run on
+`dev` fails (a spec, a shard timeout, or a floor below), it opens an
+issue labelled `coverage` with the failures, or comments on the open
 one. A spec's time limit fails there first: give it `or under_coverage()`.
 
 #### Coverage floors
